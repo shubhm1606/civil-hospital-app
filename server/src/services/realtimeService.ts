@@ -23,14 +23,41 @@ interface SseClient {
   id: string;
   user: AuthUser;
   res: Response;
-  connectedAt: string;
+  heartbeat: NodeJS.Timeout;
+  connectedAt: number;
 }
+
+const MAX_CONNECTIONS_PER_USER = 3;
+const STALE_CONNECTION_TTL_MS = 2 * 60 * 1000; // 2 min max lifetime before clean proxy reconnect
 
 class RealtimeHub {
   private clients = new Map<string, SseClient>();
   private counter = 0;
 
+  private pruneDeadClients(): boolean {
+    let removed = false;
+    const now = Date.now();
+    for (const [id, client] of this.clients.entries()) {
+      if (
+        client.res.destroyed ||
+        client.res.writableEnded ||
+        now - client.connectedAt > STALE_CONNECTION_TTL_MS
+      ) {
+        clearInterval(client.heartbeat);
+        this.clients.delete(id);
+        try {
+          if (!client.res.writableEnded) client.res.end();
+        } catch {
+          // ignore
+        }
+        removed = true;
+      }
+    }
+    return removed;
+  }
+
   getOnlineStaff(): OnlineStaffMember[] {
+    this.pruneDeadClients();
     const grouped = new Map<number, OnlineStaffMember>();
     for (const client of this.clients.values()) {
       const existing = grouped.get(client.user.id);
@@ -48,11 +75,38 @@ class RealtimeHub {
     return Array.from(grouped.values());
   }
 
+  /**
+   * Returns the number of unique online staff users (never inflated by multiple tabs or ghost sockets).
+   */
+  getOnlineUserCount(): number {
+    return this.getOnlineStaff().length;
+  }
+
   getConnectionCount(): number {
+    this.pruneDeadClients();
     return this.clients.size;
   }
 
   register(req: Request, res: Response, user: AuthUser): void {
+    this.pruneDeadClients();
+
+    // Evict oldest connections for this user if proxy reconnects pile up
+    const userClients = Array.from(this.clients.values())
+      .filter((c) => c.user.id === user.id)
+      .sort((a, b) => a.connectedAt - b.connectedAt);
+
+    while (userClients.length >= MAX_CONNECTIONS_PER_USER) {
+      const oldest = userClients.shift();
+      if (!oldest) break;
+      clearInterval(oldest.heartbeat);
+      this.clients.delete(oldest.id);
+      try {
+        if (!oldest.res.writableEnded) oldest.res.end();
+      } catch {
+        // ignore
+      }
+    }
+
     const id = `${Date.now()}-${++this.counter}`;
 
     res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
@@ -61,52 +115,72 @@ class RealtimeHub {
     res.setHeader('X-Accel-Buffering', 'no');
     res.flushHeaders?.();
 
+    // Heartbeat every 25s; also evicts dead/stale proxy sockets
+    const heartbeat = setInterval(() => {
+      if (res.destroyed || res.writableEnded || Date.now() - client.connectedAt > STALE_CONNECTION_TTL_MS) {
+        this.remove(id);
+        return;
+      }
+      try {
+        res.write(': heartbeat\n\n');
+      } catch {
+        this.remove(id);
+      }
+    }, 25000);
+
     const client: SseClient = {
       id,
       user,
       res,
-      connectedAt: new Date().toISOString(),
+      heartbeat,
+      connectedAt: Date.now(),
     };
     this.clients.set(id, client);
+
+    const staff = this.getOnlineStaff();
+    const onlineCount = staff.length;
 
     // Send initial connection ack
     this.writeEvent(res, 'connected', {
       clientId: id,
-      onlineCount: this.clients.size,
-      staff: this.getOnlineStaff(),
+      onlineCount,
+      staff,
     });
 
-    // Heartbeat every 25s to keep LAN proxies/browsers alive
-    const heartbeat = setInterval(() => {
-      try {
-        res.write(': heartbeat\n\n');
-      } catch {
-        this.remove(id, heartbeat);
-      }
-    }, 25000);
-
-    // Notify everyone about updated online presence
+    // Notify everyone about updated unique online staff presence
     this.broadcast('presence:updated', {
-      onlineCount: this.clients.size,
-      staff: this.getOnlineStaff(),
+      onlineCount,
+      staff,
     });
 
-    req.on('close', () => {
-      this.remove(id, heartbeat);
-    });
+    const cleanup = () => this.remove(id);
+    req.on('close', cleanup);
+    req.on('aborted', cleanup);
+    res.on('close', cleanup);
+    res.on('error', cleanup);
   }
 
-  private remove(id: string, heartbeat: NodeJS.Timeout): void {
-    clearInterval(heartbeat);
-    if (this.clients.delete(id)) {
-      this.broadcast('presence:updated', {
-        onlineCount: this.clients.size,
-        staff: this.getOnlineStaff(),
-      });
+  private remove(id: string): void {
+    const existing = this.clients.get(id);
+    if (!existing) return;
+    clearInterval(existing.heartbeat);
+    this.clients.delete(id);
+    try {
+      if (!existing.res.writableEnded) existing.res.end();
+    } catch {
+      // ignore
     }
+    const staff = this.getOnlineStaff();
+    this.broadcast('presence:updated', {
+      onlineCount: staff.length,
+      staff,
+    });
   }
 
   private writeEvent(res: Response, event: RealtimeEventType, payload: unknown): void {
+    if (res.destroyed || res.writableEnded) {
+      throw new Error('SSE stream closed');
+    }
     res.write(`event: ${event}\n`);
     res.write(`data: ${JSON.stringify(payload)}\n\n`);
   }
@@ -120,6 +194,7 @@ class RealtimeHub {
       try {
         this.writeEvent(client.res, event, enriched);
       } catch {
+        clearInterval(client.heartbeat);
         this.clients.delete(id);
       }
     }

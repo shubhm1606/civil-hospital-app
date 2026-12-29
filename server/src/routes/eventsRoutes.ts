@@ -15,12 +15,14 @@ router.get('/', (req, res) => {
   realtimeHub.register(req, res, req.user);
 });
 
-// Optional REST snapshot of online staff
+// REST snapshot of unique online staff
 router.get('/presence', (_req, res) => {
+  const staff = realtimeHub.getOnlineStaff();
   res.json({
     status: true,
-    onlineCount: realtimeHub.getConnectionCount(),
-    staff: realtimeHub.getOnlineStaff(),
+    onlineCount: staff.length,
+    connectionCount: realtimeHub.getConnectionCount(),
+    staff,
   });
 });
 

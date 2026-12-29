@@ -24,7 +24,9 @@ export function AppShell({ children }: { children: ReactNode }) {
     isAdmin || hasPermission('opd_search') || hasPermission('opd_list') || hasPermission('ipd');
   const onlineTooltip =
     onlineStaff.length > 0
-      ? onlineStaff.map((s) => `${s.name} (${s.connections})`).join(', ')
+      ? onlineStaff
+          .map((s) => (s.connections > 1 ? `${s.name} (${s.connections} tabs)` : s.name))
+          .join(', ')
       : 'Connecting live sync...';
   const toast = useToast();
   const location = useLocation();
