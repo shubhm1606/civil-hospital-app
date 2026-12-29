@@ -1,6 +1,9 @@
 import nodemailer from 'nodemailer';
 import { HOSPITAL_INFO } from '@hospital/shared';
-import { getEffectiveSmtpConfig } from './smtpSettingsService.js';
+import {
+  getEffectiveSmtpConfig,
+  type EffectiveSmtpConfig,
+} from './smtpSettingsService.js';
 
 export interface StaffCredentialMailPayload {
   to: string;
@@ -30,11 +33,26 @@ export async function isSmtpConfiguredAsync(): Promise<boolean> {
   return cfg.configured;
 }
 
-function createTransporter(cfg: Awaited<ReturnType<typeof getEffectiveSmtpConfig>>) {
+function parseFromAddress(fromRaw: string): { name: string; email: string } {
+  const trimmed = fromRaw.trim();
+  const match = trimmed.match(/^(.*?)<([^>]+)>$/);
+  if (match) {
+    return {
+      name: match[1].trim().replace(/^["']|["']$/g, '') || HOSPITAL_INFO.brandTitle,
+      email: match[2].trim(),
+    };
+  }
+  return { name: HOSPITAL_INFO.brandTitle, email: trimmed };
+}
+
+function createTransporter(cfg: EffectiveSmtpConfig) {
   return nodemailer.createTransport({
     host: cfg.host,
     port: cfg.port,
     secure: cfg.secure,
+    connectionTimeout: 12000,
+    greetingTimeout: 12000,
+    socketTimeout: 15000,
     auth: {
       user: cfg.user,
       pass: cfg.pass,
@@ -42,33 +60,98 @@ function createTransporter(cfg: Awaited<ReturnType<typeof getEffectiveSmtpConfig
   });
 }
 
+async function sendViaGmailScript(
+  cfg: EffectiveSmtpConfig,
+  message: { to: string; subject: string; text: string; html: string }
+): Promise<void> {
+  const sender = parseFromAddress(cfg.from);
+  const res = await fetch(cfg.gmailScriptUrl, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      accept: 'application/json',
+    },
+    redirect: 'follow',
+    body: JSON.stringify({
+      secret: cfg.gmailScriptSecret,
+      senderName: sender.name,
+      to: message.to,
+      subject: message.subject,
+      text: message.text,
+      html: message.html,
+    }),
+    signal: AbortSignal.timeout(20000),
+  });
+
+  const rawText = await res.text();
+  let json: { ok?: boolean; error?: string } | null = null;
+  try {
+    json = JSON.parse(rawText) as { ok?: boolean; error?: string };
+  } catch {
+    // Non-JSON response usually means Apps Script was not deployed as "Anyone"
+  }
+
+  if (!res.ok) {
+    throw new Error(`Gmail Script HTTP ${res.status}${json?.error ? `: ${json.error}` : ''}`);
+  }
+  if (!json || !json.ok) {
+    throw new Error(
+      json?.error ||
+        'Unexpected Apps Script response. Make sure Deploy → Web App access is set to "Anyone".'
+    );
+  }
+}
+
+async function sendMailUniversal(
+  cfg: EffectiveSmtpConfig,
+  message: { to: string; subject: string; text: string; html: string }
+): Promise<void> {
+  if (cfg.provider === 'gmail_script') {
+    await sendViaGmailScript(cfg, message);
+    return;
+  }
+  const transporter = createTransporter(cfg);
+  await transporter.sendMail({
+    from: cfg.from,
+    to: message.to,
+    subject: message.subject,
+    text: message.text,
+    html: message.html,
+  });
+}
+
 /**
- * Sends a test email using the active SMTP settings (DB overrides .env).
+ * Sends a test email using the active email provider (Direct Gmail Apps Script or SMTP).
  */
 export async function sendTestEmail(toEmail: string): Promise<MailSendResult> {
   const cfg = await getEffectiveSmtpConfig();
   if (!cfg.configured) {
     return {
       sent: false,
-      reason: 'SMTP is not configured yet. Please fill Host, Port, Username, and Password first.',
+      reason:
+        cfg.provider === 'gmail_script'
+          ? 'Gmail Apps Script is not configured yet. Please fill Web App URL and Secret Key first.'
+          : 'SMTP is not configured yet. Please fill Host, Port, Username, and Password first.',
     };
   }
 
-  const transporter = createTransporter(cfg);
   try {
-    await transporter.sendMail({
-      from: cfg.from,
+    const providerLabel =
+      cfg.provider === 'gmail_script'
+        ? 'Direct Gmail (Apps Script • Port 443)'
+        : `SMTP (${cfg.host}:${cfg.port})`;
+    await sendMailUniversal(cfg, {
       to: toEmail,
-      subject: `${HOSPITAL_INFO.brandTitle} — SMTP Test Email`,
-      text: `Hello,\n\nYour SMTP configuration for ${HOSPITAL_INFO.brandTitle} is working properly!\nLogin URL: ${cfg.appLoginUrl}/login\n\nRegards,\n${HOSPITAL_INFO.englishName}`,
+      subject: `${HOSPITAL_INFO.brandTitle} — Email Test`,
+      text: `Hello,\n\nYour email configuration (${providerLabel}) for ${HOSPITAL_INFO.brandTitle} is working properly!\nLogin URL: ${cfg.appLoginUrl}/login\n\nRegards,\n${HOSPITAL_INFO.englishName}`,
       html: `
         <div style="font-family:Arial,sans-serif;max-width:500px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;border-radius:14px;background:#fff;">
           <h3 style="margin:0 0 8px;color:#1d4ed8;">${escapeHtml(HOSPITAL_INFO.brandTitle)}</h3>
           <p style="margin:0 0 14px;color:#334155;font-size:14px;">
-            Your SMTP email configuration is working properly! Staff login credentials can now be delivered automatically.
+            Your email configuration is working properly! Staff login credentials can now be delivered automatically.
           </p>
           <p style="margin:0;color:#64748b;font-size:12px;">
-            Source: ${escapeHtml(cfg.source)} &bull; Host: ${escapeHtml(cfg.host)}:${escapeHtml(String(cfg.port))}
+            Provider: ${escapeHtml(providerLabel)} &bull; Source: ${escapeHtml(cfg.source)}
           </p>
         </div>
       `,
@@ -78,7 +161,7 @@ export async function sendTestEmail(toEmail: string): Promise<MailSendResult> {
     console.error('[mail-error] Test email failed:', (err as Error).message);
     return {
       sent: false,
-      reason: `SMTP test failed: ${(err as Error).message}`,
+      reason: `Email test failed: ${(err as Error).message}`,
     };
   }
 }
@@ -95,11 +178,9 @@ export async function sendStaffCredentialsEmail(
     return {
       sent: false,
       reason:
-        'SMTP is not configured yet. Go to Settings → Email (SMTP) Settings to configure it.',
+        'Email provider is not configured yet. Go to Settings → Email (SMTP) Settings to configure it.',
     };
   }
-
-  const transporter = createTransporter(cfg);
 
   const loginUrl = `${cfg.appLoginUrl.replace(/\/+$/, '')}/login`;
   const roleLabel = payload.role === 'admin' ? 'Administrator' : 'OPD Staff Operator';
@@ -176,8 +257,7 @@ export async function sendStaffCredentialsEmail(
   </html>`;
 
   try {
-    await transporter.sendMail({
-      from: cfg.from,
+    await sendMailUniversal(cfg, {
       to: payload.to,
       subject,
       text,

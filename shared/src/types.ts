@@ -14,12 +14,17 @@ export interface PricingPolicy {
   ipdPaidAmount: number;
 }
 
+export type MailProvider = 'smtp' | 'gmail_script';
+
 export interface SmtpSettingsDTO {
+  provider: MailProvider;
   host: string;
   port: number;
   secure: boolean;
   user: string;
   hasPassword: boolean;
+  gmailScriptUrl: string;
+  hasGmailScriptSecret: boolean;
   from: string;
   appLoginUrl: string;
   configured: boolean;

@@ -32,24 +32,60 @@ export const pricingPolicySchema = z.object({
 
 export type PricingPolicyInput = z.infer<typeof pricingPolicySchema>;
 
-export const smtpSettingsSchema = z.object({
-  host: z.string().trim().min(1, 'SMTP host is required').max(255),
-  port: z.coerce.number().int().min(1, 'Invalid port').max(65535, 'Invalid port'),
-  secure: z.boolean().default(false),
-  user: z.string().trim().min(1, 'SMTP username / email is required').max(255),
-  password: z.string().max(500).optional().default(''),
-  from: z.string().trim().min(1, 'From email is required').max(255),
-  appLoginUrl: z
-    .string()
-    .trim()
-    .max(500)
-    .optional()
-    .default('')
-    .refine(
-      (v) => v === '' || /^https?:\/\/.+/i.test(v),
-      'Login URL must start with http:// or https://'
-    ),
-});
+export const smtpSettingsSchema = z
+  .object({
+    provider: z.enum(['smtp', 'gmail_script']).default('smtp'),
+    host: z.string().trim().max(255).optional().default(''),
+    port: z.coerce.number().int().min(1, 'Invalid port').max(65535, 'Invalid port').optional().default(587),
+    secure: z.boolean().default(false),
+    user: z.string().trim().max(255).optional().default(''),
+    password: z.string().max(500).optional().default(''),
+    gmailScriptUrl: z.string().trim().max(500).optional().default(''),
+    gmailScriptSecret: z.string().max(500).optional().default(''),
+    from: z.string().trim().min(1, 'From email is required').max(255),
+    appLoginUrl: z
+      .string()
+      .trim()
+      .max(500)
+      .optional()
+      .default('')
+      .refine(
+        (v) => v === '' || /^https?:\/\/.+/i.test(v),
+        'Login URL must start with http:// or https://'
+      ),
+  })
+  .superRefine((data, ctx) => {
+    if (data.provider === 'smtp') {
+      if (!data.host) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['host'],
+          message: 'SMTP host is required',
+        });
+      }
+      if (!data.user) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['user'],
+          message: 'SMTP username / email is required',
+        });
+      }
+    } else if (data.provider === 'gmail_script') {
+      if (!data.gmailScriptUrl) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['gmailScriptUrl'],
+          message: 'Google Apps Script Web App URL is required',
+        });
+      } else if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec(\?.*)?$/i.test(data.gmailScriptUrl)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['gmailScriptUrl'],
+          message: 'URL must look like https://script.google.com/macros/s/.../exec',
+        });
+      }
+    }
+  });
 
 export type SmtpSettingsInput = z.infer<typeof smtpSettingsSchema>;
 
