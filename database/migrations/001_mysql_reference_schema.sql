@@ -1,0 +1,97 @@
+-- 001_mysql_reference_schema.sql
+-- Safe idempotent schema compatible with the existing Laravel Civil Hospital MySQL/MariaDB database.
+-- Does NOT drop, truncate, or modify any existing records.
+
+CREATE TABLE IF NOT EXISTS `users` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `name` VARCHAR(255) NOT NULL,
+  `email` VARCHAR(255) NOT NULL,
+  `email_verified_at` TIMESTAMP NULL DEFAULT NULL,
+  `password` VARCHAR(255) NOT NULL,
+  `role` VARCHAR(50) NOT NULL DEFAULT 'user',
+  `remember_token` VARCHAR(100) NULL DEFAULT NULL,
+  `created_at` TIMESTAMP NULL DEFAULT NULL,
+  `updated_at` TIMESTAMP NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `users_email_unique` (`email`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `pasient_details` (
+  `sno` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `sr` INT NOT NULL,
+  `opdId` INT NULL DEFAULT NULL,
+  `pdate` DATE NULL DEFAULT NULL,
+  `ptime` TIME NULL DEFAULT NULL,
+  `pesientname` VARCHAR(255) NULL DEFAULT NULL,
+  `gender` VARCHAR(255) NULL DEFAULT NULL,
+  `age` INT NULL DEFAULT NULL,
+  `ymd` VARCHAR(255) NULL DEFAULT NULL,
+  `fatherhusband` VARCHAR(255) NULL DEFAULT NULL,
+  `relation` VARCHAR(10) NULL DEFAULT NULL,
+  `relation_name` VARCHAR(255) NULL DEFAULT NULL,
+  `mobileno` VARCHAR(255) NULL DEFAULT NULL,
+  `address` VARCHAR(255) NULL DEFAULT NULL,
+  `area` VARCHAR(255) NULL DEFAULT NULL,
+  `caste` VARCHAR(255) NULL DEFAULT NULL,
+  `desease` VARCHAR(255) NULL DEFAULT NULL,
+  `mlc_pmlc` VARCHAR(255) NULL DEFAULT NULL,
+  `charges` VARCHAR(255) NULL DEFAULT NULL,
+  `chargesamount` VARCHAR(255) NULL DEFAULT NULL,
+  `free_option` VARCHAR(255) NULL DEFAULT NULL,
+  `tags` VARCHAR(255) NULL DEFAULT NULL,
+  `created_at` TIMESTAMP NULL DEFAULT NULL,
+  `updated_at` TIMESTAMP NULL DEFAULT NULL,
+  PRIMARY KEY (`sno`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `ipd_details` (
+  `sno` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `opdnumber` INT NULL DEFAULT NULL,
+  `sr_no` INT NULL DEFAULT NULL,
+  `ipdno` INT NULL DEFAULT NULL,
+  `refered_dr` VARCHAR(255) NULL DEFAULT NULL,
+  `wordno` INT NULL DEFAULT NULL,
+  `wordtype` VARCHAR(255) NULL DEFAULT NULL,
+  `ipdamount` INT NULL DEFAULT NULL,
+  `ipdamount_type` VARCHAR(255) NULL DEFAULT NULL,
+  `ipd_date` DATE NULL DEFAULT NULL,
+  `ipd` TIME NULL DEFAULT NULL,
+  `created_at` TIMESTAMP NULL DEFAULT NULL,
+  `updated_at` TIMESTAMP NULL DEFAULT NULL,
+  PRIMARY KEY (`sno`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `doctors` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `name_en` VARCHAR(255) NOT NULL,
+  `name_hi` VARCHAR(255) NULL DEFAULT NULL,
+  `mobile` VARCHAR(20) NULL DEFAULT NULL,
+  `is_active` TINYINT(1) NOT NULL DEFAULT 1,
+  `created_at` TIMESTAMP NULL DEFAULT NULL,
+  `updated_at` TIMESTAMP NULL DEFAULT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `emergency` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `emergency` ENUM('yes', 'no') NOT NULL DEFAULT 'no',
+  `created_at` TIMESTAMP NULL DEFAULT NULL,
+  `updated_at` TIMESTAMP NULL DEFAULT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `document_counters` (
+  `name` VARCHAR(100) NOT NULL,
+  `current_value` INT UNSIGNED NOT NULL DEFAULT 0,
+  `created_at` TIMESTAMP NULL DEFAULT NULL,
+  `updated_at` TIMESTAMP NULL DEFAULT NULL,
+  PRIMARY KEY (`name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `hospital_settings` (
+  `setting_key` VARCHAR(100) NOT NULL,
+  `setting_value` VARCHAR(500) NOT NULL,
+  `created_at` TIMESTAMP NULL DEFAULT NULL,
+  `updated_at` TIMESTAMP NULL DEFAULT NULL,
+  PRIMARY KEY (`setting_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

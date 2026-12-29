@@ -1,0 +1,13 @@
+node_modules/
+dist/
+build/
+.env
+.env.local
+*.sqlite
+*.sqlite-journal
+*.log
+coverage/
+playwright-report/
+test-results/
+.DS_Store
+Thumbs.db
