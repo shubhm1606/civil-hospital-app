@@ -70,8 +70,18 @@ export function ensureCsrfCookie(res: Response, existingToken?: string): string 
 }
 
 export function clearAuthCookies(res: Response): void {
-  res.clearCookie(env.cookieName, { path: '/' });
-  res.clearCookie(env.csrfCookieName, { path: '/' });
+  res.clearCookie(env.cookieName, {
+    httpOnly: true,
+    secure: env.cookieSecure,
+    sameSite: env.cookieSameSite,
+    path: '/',
+  });
+  res.clearCookie(env.csrfCookieName, {
+    httpOnly: false,
+    secure: env.cookieSecure,
+    sameSite: env.cookieSameSite,
+    path: '/',
+  });
 }
 
 export async function requireAuth(
