@@ -342,11 +342,13 @@ describe('Hospital API & Shared Domain Logic', () => {
     expect(slipRes.status).toBe(200);
     expect(slipRes.text).toContain('रोगी कल्याण समिति');
     expect(slipRes.text).toContain('रमेश कुमार गुप्ता');
-    expect(slipRes.text).toContain('(GENERAL)');
+    expect(slipRes.text).toContain('₹10.00');
+    expect(slipRes.text).toContain('data-fee-context="GENERAL"');
 
     const freeSlip = await adminSession.get('/api/opd/503/print-html');
     expect(freeSlip.status).toBe(200);
-    expect(freeSlip.text).toContain('(FREE)');
+    expect(freeSlip.text).toContain('data-fee-context="FREE"');
+    expect(freeSlip.text).toContain('₹0.00');
     expect(freeSlip.text).not.toContain('(EMERGENCY)');
   });
 
