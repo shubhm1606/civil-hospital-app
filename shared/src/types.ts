@@ -69,6 +69,7 @@ export interface OpdRecordDTO {
   charges: ChargeType | string;
   chargesAmount: number;
   freeOption: string | null;
+  freeDocumentNo: string | null;
   tags: EmergencyTag | string;
   createdByUserId?: number | null;
   createdByName?: string | null;

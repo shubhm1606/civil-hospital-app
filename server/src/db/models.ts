@@ -51,6 +51,7 @@ export interface PatientAttributes {
   charges: string | null;
   chargesamount: string | null;
   free_option: string | null;
+  free_document_no: string | null;
   tags: string | null;
   created_by_user_id: number | null;
   created_by_name: string | null;
@@ -82,6 +83,7 @@ export class PatientDetail extends Model<
     | 'charges'
     | 'chargesamount'
     | 'free_option'
+    | 'free_document_no'
     | 'tags'
     | 'created_by_user_id'
     | 'created_by_name'
@@ -108,6 +110,7 @@ export class PatientDetail extends Model<
   declare charges: string | null;
   declare chargesamount: string | null;
   declare free_option: string | null;
+  declare free_document_no: string | null;
   declare tags: string | null;
   declare created_by_user_id: number | null;
   declare created_by_name: string | null;
@@ -275,6 +278,7 @@ export function initModels(sequelize: Sequelize): void {
       charges: { type: DataTypes.STRING(255), allowNull: true },
       chargesamount: { type: DataTypes.STRING(255), allowNull: true },
       free_option: { type: DataTypes.STRING(255), allowNull: true },
+      free_document_no: { type: DataTypes.STRING(100), allowNull: true },
       tags: { type: DataTypes.STRING(255), allowNull: true },
       created_by_user_id: { type: DataTypes.BIGINT.UNSIGNED, allowNull: true },
       created_by_name: { type: DataTypes.STRING(255), allowNull: true },

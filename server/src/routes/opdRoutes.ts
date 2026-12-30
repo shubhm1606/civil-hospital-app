@@ -93,6 +93,7 @@ router.get(
         { relation_name: { [Op.like]: term } },
         { mobileno: { [Op.like]: term } },
         { desease: { [Op.like]: term } },
+        { tags: { [Op.like]: term } },
         { created_by_name: { [Op.like]: term } },
       ];
       if (/^\d{4}-\d{2}-\d{2}$/.test(query.search)) {
@@ -245,6 +246,10 @@ router.post(
             charges: chargeInfo.charges,
             chargesamount: String(chargeInfo.chargesAmount),
             free_option: chargeInfo.freeOption,
+            free_document_no:
+              chargeInfo.charges === 'FREE' && parsed.freeDocumentNo
+                ? parsed.freeDocumentNo.trim()
+                : null,
             tags: chargeInfo.tags,
             created_by_user_id: req.user?.id ?? null,
             created_by_name: req.user?.name ?? null,
@@ -292,6 +297,7 @@ router.put(
     let charges = existing.charges ?? parsed.charges;
     let chargesAmount = existing.chargesamount ?? '0';
     let freeOption = existing.free_option ?? null;
+    let freeDocumentNo = existing.free_document_no ?? null;
     let tags = (existing.tags ?? 'general') as EmergencyTag;
 
     if (parsed.chargeChanged || !parsed.preserveExistingCharge) {
@@ -306,7 +312,13 @@ router.put(
       charges = resolved.charges;
       chargesAmount = String(resolved.chargesAmount);
       freeOption = resolved.freeOption;
+      freeDocumentNo =
+        resolved.charges === 'FREE' && parsed.freeDocumentNo
+          ? parsed.freeDocumentNo.trim()
+          : null;
       tags = resolved.tags;
+    } else if (charges === 'FREE' && parsed.freeDocumentNo !== undefined) {
+      freeDocumentNo = parsed.freeDocumentNo ? parsed.freeDocumentNo.trim() : null;
     }
 
     const normalizedTime = parsed.time ? normalizeTimeTo24h(parsed.time) : null;
@@ -328,6 +340,7 @@ router.put(
       charges,
       chargesamount: chargesAmount,
       free_option: freeOption,
+      free_document_no: freeDocumentNo,
       tags,
       pdate: parsed.date || existing.pdate,
       ptime: normalizedTime || existing.ptime,

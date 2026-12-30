@@ -38,6 +38,7 @@ type SortColumn =
   | 'mobileno'
   | 'desease'
   | 'pdate'
+  | 'tags'
   | 'created_by_name';
 
 export function OpdListPage() {
@@ -372,6 +373,9 @@ export function OpdListPage() {
                     <th className="text-center" role="button" onClick={() => handleSort('pdate')}>
                       Date {renderSortIcon('pdate')}
                     </th>
+                    <th className="text-center" role="button" onClick={() => handleSort('tags')}>
+                      Mode {renderSortIcon('tags')}
+                    </th>
                     <th className="text-center" role="button" onClick={() => handleSort('created_by_name')}>
                       Staff {renderSortIcon('created_by_name')}
                     </th>
@@ -380,10 +384,10 @@ export function OpdListPage() {
                 </thead>
                 <tbody>
                   {loading ? (
-                    <TableSkeleton rows={8} cols={9} />
+                    <TableSkeleton rows={8} cols={10} />
                   ) : rows.length === 0 ? (
                     <tr>
-                      <td colSpan={9} className="text-center py-4 text-muted">
+                      <td colSpan={10} className="text-center py-4 text-muted">
                         No records found
                       </td>
                     </tr>
@@ -397,6 +401,19 @@ export function OpdListPage() {
                         <td className="text-center">{item.mobileNo}</td>
                         <td>{item.disease}</td>
                         <td className="text-center text-nowrap">{item.pdate}</td>
+                        <td className="text-center text-nowrap">
+                          {(item.tags || '').toLowerCase() === 'emergency' ? (
+                            <span className="badge rounded-pill bg-danger-subtle text-danger border border-danger-subtle px-2 py-1 fw-medium">
+                              <i className="bi bi-exclamation-triangle-fill me-1" />
+                              Emergency
+                            </span>
+                          ) : (
+                            <span className="badge rounded-pill bg-primary-subtle text-primary border border-primary-subtle px-2 py-1 fw-medium">
+                              <i className="bi bi-shield-check me-1" />
+                              General
+                            </span>
+                          )}
+                        </td>
                         <td className="text-center text-nowrap">
                           {item.createdByName && item.createdByName !== '—' ? (
                             <span className="badge bg-light text-dark border rounded-pill px-2 py-1 fw-medium">

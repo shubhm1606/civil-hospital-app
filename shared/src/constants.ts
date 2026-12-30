@@ -49,6 +49,7 @@ export const OPD_EXPORT_COLUMNS = [
   { key: 'charges', label: 'Charges' },
   { key: 'chargesAmount', label: 'Amount' },
   { key: 'freeOption', label: 'Free Category' },
+  { key: 'freeDocumentNo', label: 'Free Doc No.' },
   { key: 'tags', label: 'Mode/Tag' },
   { key: 'pdate', label: 'Date' },
   { key: 'ptime', label: 'Time' },

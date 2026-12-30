@@ -124,6 +124,7 @@ const baseOpdFields = {
     errorMap: () => ({ message: 'Please select charge type (PAID or FREE)' }),
   }),
   freeOption: z.string().trim().max(100).nullable().optional().default(null),
+  freeDocumentNo: z.string().trim().max(100).nullable().optional().default(null),
   date: z
     .string()
     .trim()
@@ -259,6 +260,7 @@ export const opdListQuerySchema = z.object({
       'mobileno',
       'desease',
       'pdate',
+      'tags',
       'created_by_name',
     ])
     .optional()

@@ -39,6 +39,7 @@ export function toOpdRecordDTO(row: PatientDetail): OpdRecordDTO {
     charges: (row.charges ?? '').toUpperCase(),
     chargesAmount: Number.isFinite(parsedAmount) ? parsedAmount : 0,
     freeOption: row.free_option ?? null,
+    freeDocumentNo: row.free_document_no ?? null,
     tags: row.tags ?? 'general',
     createdByUserId:
       row.created_by_user_id !== null && row.created_by_user_id !== undefined

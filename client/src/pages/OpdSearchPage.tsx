@@ -6,6 +6,7 @@ import {
   DISEASES,
   FREE_OPTIONS,
   GENDERS,
+  getFreeOptionLabel,
   MLC_OPTIONS,
   opdUpdateSchema,
   RELATIONS,
@@ -35,6 +36,7 @@ interface SearchFormState {
   mlcPmlc: string;
   charges: '' | 'PAID' | 'FREE';
   freeOption: string;
+  freeDocumentNo: string;
   chargeAmount: string;
   tags: 'general' | 'emergency';
 }
@@ -58,6 +60,7 @@ const EMPTY_STATE: SearchFormState = {
   mlcPmlc: 'NONE',
   charges: '',
   freeOption: '',
+  freeDocumentNo: '',
   chargeAmount: '',
   tags: 'general',
 };
@@ -126,6 +129,7 @@ export function OpdSearchPage() {
         mlcPmlc: r.mlcPmlc || 'NONE',
         charges: r.charges === 'FREE' ? 'FREE' : r.charges === 'PAID' ? 'PAID' : '',
         freeOption: r.freeOption ?? '',
+        freeDocumentNo: r.freeDocumentNo ?? '',
         chargeAmount: r.charges ? Number(r.chargesAmount).toFixed(2) : '',
         tags: r.tags === 'emergency' ? 'emergency' : 'general',
       });
@@ -151,6 +155,7 @@ export function OpdSearchPage() {
         ...prev,
         charges: 'PAID',
         freeOption: '',
+        freeDocumentNo: '',
         chargeAmount: amt.toFixed(2),
         tags: tag,
       }));
@@ -165,6 +170,7 @@ export function OpdSearchPage() {
         ...prev,
         charges: '',
         freeOption: '',
+        freeDocumentNo: '',
         chargeAmount: '',
       }));
     }
@@ -192,6 +198,7 @@ export function OpdSearchPage() {
       mlcPmlc: form.mlcPmlc,
       charges: form.charges,
       freeOption: form.charges === 'FREE' ? form.freeOption : null,
+      freeDocumentNo: form.charges === 'FREE' && form.freeOption ? form.freeDocumentNo.trim() : null,
       date: form.date,
       time: form.time,
       tags: form.tags,
@@ -228,6 +235,7 @@ export function OpdSearchPage() {
         time: r.ptime12,
         chargeAmount: Number(r.chargesAmount).toFixed(2),
         freeOption: r.freeOption ?? '',
+        freeDocumentNo: r.freeDocumentNo ?? '',
         tags: r.tags === 'emergency' ? 'emergency' : 'general',
       }));
       setChargeChanged(false);
@@ -619,6 +627,28 @@ export function OpdSearchPage() {
                     disabled
                   />
                 </div>
+
+                {form.charges === 'FREE' && form.freeOption && (
+                  <div className="col-md-6 animate-slide-down">
+                    <label htmlFor="free_document_no" className="form-label fw-semibold">
+                      <i className="bi bi-card-text me-1 text-primary" />
+                      {getFreeOptionLabel(form.freeOption)} Document / Card No.:
+                    </label>
+                    <input
+                      type="text"
+                      id="free_document_no"
+                      maxLength={100}
+                      className="form-control"
+                      placeholder={`Enter ${getFreeOptionLabel(form.freeOption)} number (optional)`}
+                      value={form.freeDocumentNo}
+                      onChange={(e) => {
+                        setForm((p) => ({ ...p, freeDocumentNo: e.target.value }));
+                        setChargeChanged(true);
+                      }}
+                      disabled={!recordLoaded}
+                    />
+                  </div>
+                )}
               </div>
 
               <div className="d-flex justify-content-center flex-wrap gap-2 mt-4 pt-3 border-top">

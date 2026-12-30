@@ -6,6 +6,7 @@ import {
   DISEASES,
   FREE_OPTIONS,
   GENDERS,
+  getFreeOptionLabel,
   MLC_OPTIONS,
   opdCreateSchema,
   RELATIONS,
@@ -39,6 +40,7 @@ interface OpdFormState {
   mlcPmlc: string;
   charges: '' | 'PAID' | 'FREE';
   freeOption: string;
+  freeDocumentNo: string;
   chargeAmount: string;
   tags: 'general' | 'emergency';
 }
@@ -62,6 +64,7 @@ const EMPTY_FORM: OpdFormState = {
   mlcPmlc: 'NONE',
   charges: '',
   freeOption: '',
+  freeDocumentNo: '',
   chargeAmount: '',
   tags: 'general',
 };
@@ -80,7 +83,6 @@ export function OpdFormPage() {
   const [printing, setPrinting] = useState(false);
   const [savedRecordId, setSavedRecordId] = useState<number | null>(null);
   const [chargeLocked, setChargeLocked] = useState(false);
-  const [chargeChanged, setChargeChanged] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [showExtras, setShowExtras] = useState(false);
   const announcedModeRef = useRef(false);
@@ -101,7 +103,6 @@ export function OpdFormPage() {
         });
         setSavedRecordId(null);
         setChargeLocked(false);
-        setChargeChanged(false);
         setErrors({});
         setDirty(false);
         if (options?.announceMode && !announcedModeRef.current) {
@@ -121,14 +122,19 @@ export function OpdFormPage() {
     async (id: string) => {
       setLoading(true);
       try {
-        // Re-entry MUST load the actual existing record — NEVER call /opd/preview
-        const res = await apiRequest<{ status: true; data: OpdRecordDTO }>(`/opd/${encodeURIComponent(id)}`);
-        const r = res.data;
+        // Re-entry copies patient details from the old OPD into a BRAND-NEW OPD entry
+        // with fresh Sr.# / OPD ID, current IST date & time, and current General/Emergency mode.
+        const [previewRes, recordRes] = await Promise.all([
+          apiRequest<{ status: true; data: OpdPreview }>('/opd/preview'),
+          apiRequest<{ status: true; data: OpdRecordDTO }>(`/opd/${encodeURIComponent(id)}`),
+        ]);
+        const p = previewRes.data;
+        const r = recordRes.data;
         setForm({
-          srNo: String(r.sr),
-          opdId: String(r.opdId),
-          date: r.pdate,
-          time: r.ptime12,
+          srNo: String(p.serialnumber),
+          opdId: String(p.opdnumber),
+          date: p.date,
+          time: p.time,
           patientName: r.patientName,
           gender: r.gender || 'Male',
           age: r.age !== null ? String(r.age) : '',
@@ -141,17 +147,25 @@ export function OpdFormPage() {
           caste: r.caste || '',
           disease: r.disease || 'General Medicine',
           mlcPmlc: r.mlcPmlc || 'NONE',
-          charges: r.charges === 'FREE' ? 'FREE' : r.charges === 'PAID' ? 'PAID' : '',
-          freeOption: r.freeOption ?? '',
-          chargeAmount: r.charges ? Number(r.chargesAmount).toFixed(2) : '',
-          tags: r.tags === 'emergency' ? 'emergency' : 'general',
+          charges: '',
+          freeOption: '',
+          freeDocumentNo: '',
+          chargeAmount: '',
+          tags: p.emergency === 'yes' ? 'emergency' : 'general',
         });
-        setSavedRecordId(r.opdId);
+        setSavedRecordId(null);
         setChargeLocked(false);
-        setChargeChanged(false);
         setErrors({});
         setDirty(false);
         if (r.area || r.caste) setShowExtras(true);
+        if (!announcedModeRef.current) {
+          announcedModeRef.current = true;
+          toast.info(
+            `Copied patient details from OPD #${r.opdId} — ${
+              p.emergency === 'yes' ? 'Emergency OPD Working' : 'General OPD Working'
+            }`
+          );
+        }
       } catch (err) {
         toast.error((err as Error).message || 'OPD record not found');
       } finally {
@@ -170,10 +184,10 @@ export function OpdFormPage() {
     }
   }, [isReentryMode, reentryParam, loadExistingForReentry, loadPreview, refreshEmergency]);
 
-  // If another staff PC saves a new OPD while this form is in New Entry mode,
-  // gently refresh ONLY the preview Sr.# / OPD ID without touching typed patient fields!
+  // If another staff PC saves a new OPD while this form is unsaved (New Entry OR Re-entry),
+  // gently refresh ONLY the preview Sr.# / OPD ID / Date without touching patient fields!
   const handleOpdRealtime = useCallback(() => {
-    if (isReentryMode || savedRecordId !== null) return;
+    if (savedRecordId !== null) return;
     apiRequest<{ status: true; data: OpdPreview }>('/opd/preview')
       .then((res) => {
         setForm((prev) => ({
@@ -181,10 +195,11 @@ export function OpdFormPage() {
           srNo: String(res.data.serialnumber),
           opdId: String(res.data.opdnumber),
           date: res.data.date,
+          tags: res.data.emergency === 'yes' ? 'emergency' : 'general',
         }));
       })
       .catch(() => undefined);
-  }, [isReentryMode, savedRecordId]);
+  }, [savedRecordId]);
 
   useRealtimeEvent(['opd:created'], handleOpdRealtime);
 
@@ -213,7 +228,6 @@ export function OpdFormPage() {
 
   const handleChargeTypeChange = (nextCharge: '' | 'PAID' | 'FREE') => {
     setDirty(true);
-    setChargeChanged(true);
     setErrors((prev) => {
       const copy = { ...prev };
       delete copy.charges;
@@ -221,30 +235,33 @@ export function OpdFormPage() {
       return copy;
     });
 
+    const activeTag = emergency === 'yes' ? 'emergency' : 'general';
     if (nextCharge === 'PAID') {
-      const activeTag = emergency === 'yes' ? 'emergency' : 'general';
       const amt =
         activeTag === 'emergency' ? pricing.opdEmergencyPaidAmount : pricing.opdGeneralPaidAmount;
       setForm((prev) => ({
         ...prev,
         charges: 'PAID',
         freeOption: '',
+        freeDocumentNo: '',
         chargeAmount: amt.toFixed(2),
-        tags: isReentryMode ? prev.tags : activeTag,
+        tags: activeTag,
       }));
     } else if (nextCharge === 'FREE') {
       setForm((prev) => ({
         ...prev,
         charges: 'FREE',
         chargeAmount: '0.00',
-        tags: isReentryMode ? prev.tags : emergency === 'yes' ? 'emergency' : 'general',
+        tags: activeTag,
       }));
     } else {
       setForm((prev) => ({
         ...prev,
         charges: '',
         freeOption: '',
+        freeDocumentNo: '',
         chargeAmount: '',
+        tags: activeTag,
       }));
     }
   };
@@ -267,6 +284,7 @@ export function OpdFormPage() {
       mlcPmlc: form.mlcPmlc,
       charges: form.charges,
       freeOption: form.charges === 'FREE' ? form.freeOption : null,
+      freeDocumentNo: form.charges === 'FREE' && form.freeOption ? form.freeDocumentNo.trim() : null,
     };
 
     const validation = opdCreateSchema.safeParse(payload);
@@ -283,57 +301,34 @@ export function OpdFormPage() {
 
     setSaving(true);
     try {
-      if (isReentryMode && reentryParam) {
-        const res = await apiRequest<{ status: true; message: string; data: OpdRecordDTO }>(
-          `/opd/${encodeURIComponent(reentryParam)}`,
-          {
-            method: 'PUT',
-            body: JSON.stringify({
-              ...validation.data,
-              date: form.date,
-              time: form.time,
-              tags: form.tags,
-              preserveExistingCharge: !chargeChanged,
-              chargeChanged,
-            }),
-          }
-        );
-        const r = res.data;
-        setForm((prev) => ({
-          ...prev,
-          srNo: String(r.sr),
-          opdId: String(r.opdId),
-          date: r.pdate,
-          time: r.ptime12,
-          chargeAmount: Number(r.chargesAmount).toFixed(2),
-          freeOption: r.freeOption ?? '',
-          tags: r.tags === 'emergency' ? 'emergency' : 'general',
-        }));
-        setSavedRecordId(r.opdId);
-        setDirty(false);
-        toast.success('OPD record updated successfully');
-      } else {
-        const res = await apiRequest<{ status: true; message: string; data: OpdRecordDTO }>('/opd', {
-          method: 'POST',
-          body: JSON.stringify(validation.data),
-        });
-        const r = res.data;
-        setForm((prev) => ({
-          ...prev,
-          srNo: String(r.sr),
-          opdId: String(r.opdId),
-          date: r.pdate,
-          time: r.ptime12,
-          chargeAmount: Number(r.chargesAmount).toFixed(2),
-          freeOption: r.freeOption ?? '',
-          tags: r.tags === 'emergency' ? 'emergency' : 'general',
-        }));
-        setSavedRecordId(r.opdId);
-        setChargeLocked(true);
-        setDirty(false);
-        setErrors({});
-        toast.success(`OPD #${r.opdId} saved successfully`);
-      }
+      // Both New Entry and Re-entry (from OPD List) create a BRAND-NEW OPD record
+      // with atomic Sr.# / OPD ID, current IST date/time, and current General/Emergency mode.
+      // To edit/correct an existing record in place, use OPD Search (/opd/search).
+      const res = await apiRequest<{ status: true; message: string; data: OpdRecordDTO }>('/opd', {
+        method: 'POST',
+        body: JSON.stringify(validation.data),
+      });
+      const r = res.data;
+      setForm((prev) => ({
+        ...prev,
+        srNo: String(r.sr),
+        opdId: String(r.opdId),
+        date: r.pdate,
+        time: r.ptime12,
+        chargeAmount: Number(r.chargesAmount).toFixed(2),
+        freeOption: r.freeOption ?? '',
+        freeDocumentNo: r.freeDocumentNo ?? '',
+        tags: r.tags === 'emergency' ? 'emergency' : 'general',
+      }));
+      setSavedRecordId(r.opdId);
+      setChargeLocked(true);
+      setDirty(false);
+      setErrors({});
+      toast.success(
+        isReentryMode
+          ? `Re-entry saved as NEW OPD #${r.opdId}`
+          : `OPD #${r.opdId} saved successfully`
+      );
     } catch (err) {
       if (err instanceof ApiClientError && err.errors) {
         setErrors(err.errors);
@@ -412,7 +407,7 @@ export function OpdFormPage() {
                 isReentryMode ? 'bg-warning text-dark' : 'bg-primary'
               }`}
             >
-              {isReentryMode ? `Re-entry #${reentryParam}` : 'New Entry'}
+              {isReentryMode ? `Re-entry • New from #${reentryParam}` : 'New Entry'}
             </span>
           </h1>
           <nav>
@@ -430,14 +425,10 @@ export function OpdFormPage() {
         <div className="d-flex align-items-center gap-2">
           <span
             className={`badge px-3 py-2 ${
-              (isReentryMode ? form.tags === 'emergency' : emergency === 'yes')
-                ? 'bg-danger'
-                : 'bg-success'
+              emergency === 'yes' ? 'bg-danger' : 'bg-success'
             }`}
           >
-            {(isReentryMode ? form.tags === 'emergency' : emergency === 'yes')
-              ? 'Emergency OPD Working'
-              : 'General OPD Working'}
+            {emergency === 'yes' ? 'Emergency OPD Working' : 'General OPD Working'}
           </span>
         </div>
       </div>
@@ -446,6 +437,16 @@ export function OpdFormPage() {
         <div className="card shadow-sm border-0">
           <form id="opd-form" onSubmit={(e) => void handleSubmit(e)} noValidate>
             <div className="card-body p-3 p-md-4">
+              {isReentryMode && !savedRecordId && (
+                <div className="alert alert-info py-2 px-3 small mb-3 d-flex align-items-center gap-2">
+                  <i className="bi bi-arrow-repeat fs-5 flex-shrink-0" />
+                  <div>
+                    Patient details copied from old <strong>OPD #{reentryParam}</strong>. Saving will
+                    create a <strong>NEW OPD entry</strong> with current date, time, new OPD number,
+                    and active mode (<strong>{emergency === 'yes' ? 'Emergency' : 'General'}</strong>).
+                  </div>
+                </div>
+              )}
               {/* Metadata Row */}
               <div className="row g-3 mb-4 metadata-strip p-3">
                 <div className="col-6 col-md-3">
@@ -784,7 +785,6 @@ export function OpdFormPage() {
                         value={form.freeOption}
                         onChange={(e) => {
                           updateField('freeOption', e.target.value);
-                          setChargeChanged(true);
                         }}
                         disabled={chargeLocked}
                         required
@@ -824,6 +824,29 @@ export function OpdFormPage() {
                     disabled
                   />
                 </div>
+
+                {form.charges === 'FREE' && form.freeOption && (
+                  <div className="col-md-6 animate-slide-down">
+                    <label htmlFor="free_document_no" className="form-label fw-semibold">
+                      <i className="bi bi-card-text me-1 text-primary" />
+                      {getFreeOptionLabel(form.freeOption)} Document / Card No.:
+                    </label>
+                    <input
+                      type="text"
+                      id="free_document_no"
+                      name="free_document_no"
+                      maxLength={100}
+                      className={`form-control ${errors.freeDocumentNo ? 'is-invalid' : ''}`}
+                      placeholder={`Enter ${getFreeOptionLabel(form.freeOption)} number (optional)`}
+                      value={form.freeDocumentNo}
+                      onChange={(e) => updateField('freeDocumentNo', e.target.value)}
+                      disabled={chargeLocked}
+                    />
+                    {errors.freeDocumentNo && (
+                      <div className="invalid-feedback">{errors.freeDocumentNo}</div>
+                    )}
+                  </div>
+                )}
               </div>
 
               {/* Action Buttons */}
@@ -841,10 +864,10 @@ export function OpdFormPage() {
                   type="submit"
                   id="submitBtn"
                   className="btn btn-success px-4"
-                  disabled={saving}
+                  disabled={saving || chargeLocked}
                 >
                   <i className="bi bi-check2-circle me-1" />
-                  {isReentryMode ? 'Update' : 'Save'}
+                  {isReentryMode ? 'Save New OPD' : 'Save'}
                 </button>
                 <button
                   type="button"

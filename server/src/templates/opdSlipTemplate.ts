@@ -65,8 +65,8 @@ export function renderOpdSlipHtml(record: OpdRecordDTO, pricing: PricingPolicy):
     }
     .slip-page {
       width: 100%;
-      height: 282mm;
-      max-height: 282mm;
+      height: 277mm;
+      max-height: 277mm;
       border: 1.5px solid #000;
       padding: 5px 8px 6px;
       display: flex;
@@ -89,6 +89,7 @@ export function renderOpdSlipHtml(record: OpdRecordDTO, pricing: PricingPolicy):
     .header-table {
       border-bottom: 1.8px solid #000;
       margin-bottom: 4px;
+      flex-shrink: 0;
     }
     .header-table td {
       padding-bottom: 4px;
@@ -146,6 +147,7 @@ export function renderOpdSlipHtml(record: OpdRecordDTO, pricing: PricingPolicy):
       border: 1.5px solid #000;
       padding: 6px 10px 7px;
       margin-bottom: 6px;
+      flex-shrink: 0;
     }
     .patient-box td {
       font-family: 'Times New Roman', 'NotoSansDevanagariLocal', serif;
@@ -234,6 +236,7 @@ export function renderOpdSlipHtml(record: OpdRecordDTO, pricing: PricingPolicy):
       width: 100%;
       margin-top: auto;
       padding-bottom: 2px;
+      flex-shrink: 0;
     }
     .tear-left {
       width: 30%;
@@ -283,13 +286,18 @@ export function renderOpdSlipHtml(record: OpdRecordDTO, pricing: PricingPolicy):
     }
 
     @media print {
-      body {
+      html, body {
+        width: 100%;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #fff !important;
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
       }
       .slip-page {
-        height: 282mm;
-        max-height: 282mm;
+        width: 100%;
+        height: 277mm;
+        max-height: 277mm;
       }
     }
   </style>
@@ -340,7 +348,13 @@ export function renderOpdSlipHtml(record: OpdRecordDTO, pricing: PricingPolicy):
             <div><span class="p-label">Registration Date :</span> ${escapeHtml(record.pdate || 'N/A')} ${escapeHtml(formattedTime)}</div>
             <div>
               <span class="p-label">Fee / Free :</span> ₹${escapeHtml(formattedAmount)}
-              ${isFree && freeLabel ? `<span class="free-cat">${escapeHtml(freeLabel)}</span>` : ''}
+              ${
+                isFree && (freeLabel || record.freeDocumentNo)
+                  ? `<span class="free-cat">${escapeHtml(freeLabel || 'FREE')}${
+                      record.freeDocumentNo ? ` : ${escapeHtml(record.freeDocumentNo)}` : ''
+                    }</span>`
+                  : ''
+              }
             </div>
             <div><span class="p-label">Charges :</span> ${escapeHtml(record.charges || 'N/A')}</div>
           </td>

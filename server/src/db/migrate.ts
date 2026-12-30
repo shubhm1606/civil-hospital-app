@@ -101,6 +101,10 @@ export async function runMigrations(sequelize: Sequelize = getSequelize()): Prom
     type: DataTypes.STRING(255),
     allowNull: true,
   });
+  await ensureColumn(sequelize, 'pasient_details', 'free_document_no', {
+    type: DataTypes.STRING(100),
+    allowNull: true,
+  });
 
   // Ensure indexes for fast dashboard, search, filter & 126k+ pagination
   await ensureIndex(sequelize, 'pasient_details', 'idx_pasient_opdId', ['opdId'], false);

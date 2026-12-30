@@ -75,6 +75,8 @@ function getColumnValue(row: PatientDetail, key: OpdExportColumnKey): string {
       return row.chargesamount ?? '0';
     case 'freeOption':
       return getFreeOptionLabel(row.free_option) || '—';
+    case 'freeDocumentNo':
+      return row.free_document_no ?? '—';
     case 'tags':
       return row.tags ? String(row.tags).toUpperCase() : 'GENERAL';
     case 'pdate':
