@@ -49,6 +49,27 @@ export interface HospitalBrandingDTO {
   hasCustomRightLogo: boolean;
 }
 
+export interface AuditLogDTO {
+  id: number;
+  userId: number | null;
+  userName: string;
+  userRole: string;
+  action: string;
+  entityType: string;
+  entityId: string | null;
+  summary: string;
+  ipAddress: string | null;
+  createdAt: string;
+}
+
+export interface AuditLogListResponse {
+  status: true;
+  total: number;
+  page: number;
+  pageSize: number;
+  data: AuditLogDTO[];
+}
+
 export interface EmergencyStatus {
   emergency: 'yes' | 'no';
   updatedAt?: string | null;

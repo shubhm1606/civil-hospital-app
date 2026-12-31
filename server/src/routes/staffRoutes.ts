@@ -16,6 +16,7 @@ import { requireAdmin, requireAuth } from '../middleware/auth.js';
 import { asyncHandler, HttpError } from '../middleware/errorHandler.js';
 import { isSmtpConfiguredAsync, sendStaffCredentialsEmail } from '../services/mailService.js';
 import { realtimeHub } from '../services/realtimeService.js';
+import { logAudit } from '../services/auditService.js';
 
 const router = Router();
 
@@ -146,6 +147,12 @@ router.post(
 
     const dto = toStaffDTO(created);
     realtimeHub.broadcast('staff:changed', { action: 'created', id: dto.id });
+    logAudit(req, {
+      action: 'STAFF_CREATE',
+      entityType: 'staff',
+      entityId: dto.id,
+      summary: `Created staff account ${dto.name} (${dto.email}, role: ${dto.role})`,
+    });
 
     res.status(201).json({
       status: true,
@@ -232,6 +239,12 @@ router.put(
 
     const dto = toStaffDTO(staff);
     realtimeHub.broadcast('staff:changed', { action: 'updated', id: dto.id });
+    logAudit(req, {
+      action: 'STAFF_UPDATE',
+      entityType: 'staff',
+      entityId: dto.id,
+      summary: `Updated staff account ${dto.name} (${dto.email}, role: ${dto.role})`,
+    });
 
     res.json({
       status: true,
@@ -263,6 +276,12 @@ router.delete(
     }
     await staff.destroy();
     realtimeHub.broadcast('staff:changed', { action: 'deleted', id });
+    logAudit(req, {
+      action: 'STAFF_DELETE',
+      entityType: 'staff',
+      entityId: id,
+      summary: `Deleted staff account #${id}`,
+    });
     res.json({ status: true, message: 'Staff account removed successfully!' });
   })
 );

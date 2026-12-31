@@ -11,6 +11,7 @@ import {
   requireAuth,
 } from '../middleware/auth.js';
 import { asyncHandler } from '../middleware/errorHandler.js';
+import { logAudit } from '../services/auditService.js';
 
 const router = Router();
 
@@ -72,6 +73,14 @@ router.post(
 
     const csrfToken = issueAuthCookie(res, authUser, Boolean(parsed.remember));
 
+    logAudit(req, {
+      action: 'LOGIN',
+      entityType: 'auth',
+      entityId: authUser.id,
+      summary: `${authUser.name} (${authUser.email}) signed in`,
+      userOverride: { id: authUser.id, name: authUser.name, role: authUser.role },
+    });
+
     res.json({
       status: true,
       message: 'Login successful',
@@ -82,7 +91,7 @@ router.post(
   })
 );
 
-router.post('/logout', (_req, res) => {
+router.post('/logout', (req, res) => {
   clearAuthCookies(res);
   res.json({ status: true, message: 'Logged out successfully' });
 });

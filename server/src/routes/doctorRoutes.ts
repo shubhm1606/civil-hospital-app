@@ -8,6 +8,7 @@ import { Doctor } from '../db/models.js';
 import { requireAdmin, requireAuth } from '../middleware/auth.js';
 import { asyncHandler, HttpError } from '../middleware/errorHandler.js';
 import { realtimeHub } from '../services/realtimeService.js';
+import { logAudit } from '../services/auditService.js';
 
 const router = Router();
 
@@ -76,6 +77,12 @@ router.post(
     });
     const dto = toDoctorDTO(created);
     realtimeHub.broadcast('doctor:changed', { action: 'created', id: dto.id });
+    logAudit(req, {
+      action: 'DOCTOR_CREATE',
+      entityType: 'doctor',
+      entityId: dto.id,
+      summary: `Added doctor ${dto.nameEn}`,
+    });
     res.status(201).json({
       status: true,
       message: 'Doctor added successfully!',
@@ -105,6 +112,12 @@ router.put(
     });
     const dto = toDoctorDTO(doctor);
     realtimeHub.broadcast('doctor:changed', { action: 'updated', id: dto.id });
+    logAudit(req, {
+      action: 'DOCTOR_UPDATE',
+      entityType: 'doctor',
+      entityId: dto.id,
+      summary: `Updated doctor ${dto.nameEn}`,
+    });
     res.json({
       status: true,
       message: 'Doctor updated successfully!',
@@ -127,6 +140,12 @@ router.delete(
     }
     await doctor.destroy();
     realtimeHub.broadcast('doctor:changed', { action: 'deleted', id });
+    logAudit(req, {
+      action: 'DOCTOR_DELETE',
+      entityType: 'doctor',
+      entityId: id,
+      summary: `Deleted doctor #${id}`,
+    });
     res.json({ status: true, message: 'Doctor deleted successfully!' });
   })
 );

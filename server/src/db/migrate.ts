@@ -4,6 +4,7 @@ import { COUNTER_NAMES } from '@hospital/shared';
 import { env } from '../config/env.js';
 import { getSequelize } from './connection.js';
 import {
+  AuditLog,
   DocumentCounter,
   Doctor,
   Emergency,
@@ -81,6 +82,7 @@ export async function runMigrations(sequelize: Sequelize = getSequelize()): Prom
   await DocumentCounter.sync({ alter: false });
   await HospitalSetting.sync({ alter: false });
   await HospitalBranding.sync({ alter: false });
+  await AuditLog.sync({ alter: false });
 
   // Backward-compatible additions on existing Laravel tables
   await ensureColumn(sequelize, 'users', 'permissions', {

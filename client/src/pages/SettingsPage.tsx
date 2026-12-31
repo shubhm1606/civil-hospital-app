@@ -12,6 +12,7 @@ import {
 } from '@hospital/shared';
 import { ApiClientError, apiRequest } from '../api/client';
 import { Preloader } from '../components/Preloader';
+import { useBranding } from '../context/BrandingContext';
 import { useEmergency } from '../context/EmergencyContext';
 import { useToast } from '../context/ToastContext';
 
@@ -39,6 +40,7 @@ const GMAIL_APPS_SCRIPT_TEMPLATE = `function doPost(e) {
 
 export function SettingsPage() {
   const { emergency, pricing, refreshEmergency, setEmergencyMode, updatePricing } = useEmergency();
+  const { refreshBranding } = useBranding();
   const toast = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -267,6 +269,7 @@ export function SettingsPage() {
       setHasCustomLeftLogo(b.hasCustomLeftLogo);
       setHasCustomRightLogo(b.hasCustomRightLogo);
       setBrandingErrors({});
+      void refreshBranding();
       toast.success(res.message);
     } catch (err) {
       if (err instanceof ApiClientError && err.errors) {
@@ -311,6 +314,7 @@ export function SettingsPage() {
       setHasCustomLeftLogo(false);
       setHasCustomRightLogo(false);
       setBrandingErrors({});
+      void refreshBranding();
       toast.success(res.message);
     } catch (err) {
       toast.error((err as Error).message || 'Failed to reset branding');

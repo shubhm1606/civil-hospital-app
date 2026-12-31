@@ -272,6 +272,35 @@ export class HospitalBranding extends Model<HospitalBrandingAttributes> {
   declare updated_at: Date | null;
 }
 
+export interface AuditLogAttributes {
+  id: number;
+  user_id: number | null;
+  user_name: string;
+  user_role: string;
+  action: string;
+  entity_type: string;
+  entity_id: string | null;
+  summary: string;
+  ip_address: string | null;
+  created_at?: Date | null;
+}
+
+export class AuditLog extends Model<
+  AuditLogAttributes,
+  Optional<AuditLogAttributes, 'id' | 'user_id' | 'entity_id' | 'ip_address' | 'created_at'>
+> {
+  declare id: number;
+  declare user_id: number | null;
+  declare user_name: string;
+  declare user_role: string;
+  declare action: string;
+  declare entity_type: string;
+  declare entity_id: string | null;
+  declare summary: string;
+  declare ip_address: string | null;
+  declare created_at: Date | null;
+}
+
 export function initModels(sequelize: Sequelize): void {
   User.init(
     {
@@ -435,6 +464,27 @@ export function initModels(sequelize: Sequelize): void {
       timestamps: true,
       createdAt: 'created_at',
       updatedAt: 'updated_at',
+    }
+  );
+
+  AuditLog.init(
+    {
+      id: { type: DataTypes.BIGINT.UNSIGNED, primaryKey: true, autoIncrement: true },
+      user_id: { type: DataTypes.BIGINT.UNSIGNED, allowNull: true },
+      user_name: { type: DataTypes.STRING(150), allowNull: false },
+      user_role: { type: DataTypes.STRING(40), allowNull: false },
+      action: { type: DataTypes.STRING(60), allowNull: false },
+      entity_type: { type: DataTypes.STRING(60), allowNull: false },
+      entity_id: { type: DataTypes.STRING(80), allowNull: true },
+      summary: { type: DataTypes.STRING(500), allowNull: false },
+      ip_address: { type: DataTypes.STRING(80), allowNull: true },
+    },
+    {
+      sequelize,
+      tableName: 'audit_logs',
+      timestamps: true,
+      createdAt: 'created_at',
+      updatedAt: false,
     }
   );
 }

@@ -30,6 +30,7 @@ import { toOpdRecordDTO } from '../services/patientMapper.js';
 import { renderHtmlToPdfBuffer } from '../services/pdfService.js';
 import { getEmergencyMode, getPricingPolicy, resolveOpdCharge } from '../services/pricingService.js';
 import { getHospitalBranding } from '../services/brandingService.js';
+import { logAudit } from '../services/auditService.js';
 import { renderOpdSlipHtml } from '../templates/opdSlipTemplate.js';
 
 const router = Router();
@@ -268,6 +269,12 @@ router.post(
       createdBy: req.user?.name ?? 'Staff',
       createdByUserId: req.user?.id ?? null,
     });
+    logAudit(req, {
+      action: 'OPD_CREATE',
+      entityType: 'opd',
+      entityId: dto.opdId,
+      summary: `Created OPD #${dto.opdId} for ${dto.patientName} (${dto.charges} ₹${dto.chargesAmount}, ${dto.tags})`,
+    });
 
     res.status(201).json({
       status: true,
@@ -353,6 +360,12 @@ router.put(
       sr: updatedDto.sr,
       pdate: updatedDto.pdate,
       updatedBy: req.user?.name ?? 'Staff',
+    });
+    logAudit(req, {
+      action: 'OPD_UPDATE',
+      entityType: 'opd',
+      entityId: updatedDto.opdId,
+      summary: `Updated OPD #${updatedDto.opdId} (${updatedDto.patientName}, ${updatedDto.charges} ₹${updatedDto.chargesAmount})`,
     });
 
     res.json({

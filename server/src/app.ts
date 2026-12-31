@@ -7,6 +7,7 @@ import helmet from 'helmet';
 import { env } from './config/env.js';
 import { verifyCsrf } from './middleware/auth.js';
 import { errorHandler } from './middleware/errorHandler.js';
+import auditRoutes from './routes/auditRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 import dashboardRoutes from './routes/dashboardRoutes.js';
 import doctorRoutes from './routes/doctorRoutes.js';
@@ -70,6 +71,7 @@ export function createApp() {
   app.use('/api/reports', reportRoutes);
   app.use('/api/settings', settingsRoutes);
   app.use('/api/staff', staffRoutes);
+  app.use('/api/audit', auditRoutes);
 
   // Unknown API route returns clean JSON 404
   app.use('/api/*', (_req, res) => {

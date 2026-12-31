@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useBranding } from '../context/BrandingContext';
 import { useEmergency } from '../context/EmergencyContext';
 import { useRealtime } from '../context/RealtimeContext';
 import { useToast } from '../context/ToastContext';
@@ -17,6 +18,7 @@ function getInitials(name: string | undefined): string {
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { user, isAdmin, hasPermission, logout } = useAuth();
+  const { branding } = useBranding();
   const { emergency, pricing, setShowPostLoginPrompt } = useEmergency();
   const { connected, onlineCount, onlineStaff } = useRealtime();
   const isEmergency = emergency === 'yes';
@@ -38,6 +40,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     location.pathname.startsWith('/ipd/list') ||
     location.pathname.startsWith('/doctors') ||
     location.pathname.startsWith('/staff') ||
+    location.pathname.startsWith('/audit-logs') ||
     location.pathname.startsWith('/settings');
 
   const [settingsOpen, setSettingsOpen] = useState(isSettingsActive);
@@ -73,10 +76,10 @@ export function AppShell({ children }: { children: ReactNode }) {
       <header id="header" className="header fixed-top d-flex align-items-center">
         <div className="d-flex align-items-center gap-2">
           <Link to="/home" className="logo-modern d-flex align-items-center text-decoration-none me-1">
-            <img src="/img/hospitalLogo.png" alt="Civil Hospital" />
+            <img src={branding.leftLogo || '/img/hospitalLogo.png'} alt={branding.brandTitle} />
             <div className="d-none d-lg-flex flex-column">
-              <span className="brand-wordmark">Civil Hospital</span>
-              <span className="brand-subtext">Seoni Malwa &bull; HMS</span>
+              <span className="brand-wordmark">{branding.brandTitle}</span>
+              <span className="brand-subtext">{branding.englishDistrict || 'HMS'}</span>
             </div>
           </Link>
           <button
@@ -266,7 +269,13 @@ export function AppShell({ children }: { children: ReactNode }) {
                       <li>
                         <NavLink to="/settings">
                           <i className="bi bi-sliders" />
-                          <span>OPD Mode &amp; Pricing</span>
+                          <span>Settings</span>
+                        </NavLink>
+                      </li>
+                      <li>
+                        <NavLink to="/audit-logs">
+                          <i className="bi bi-shield-check" />
+                          <span>Audit Logs &amp; Backup</span>
                         </NavLink>
                       </li>
                     </>

@@ -7,6 +7,7 @@ import {
 } from '@hospital/shared';
 import { requireAdmin, requireAuth } from '../middleware/auth.js';
 import { asyncHandler } from '../middleware/errorHandler.js';
+import { logAudit } from '../services/auditService.js';
 import {
   getHospitalBrandingDTO,
   resetHospitalBranding,
@@ -22,6 +23,15 @@ import { realtimeHub } from '../services/realtimeService.js';
 import { getSmtpSettingsDTO, saveSmtpSettings } from '../services/smtpSettingsService.js';
 
 const router = Router();
+
+// Public non-sensitive branding endpoint for white-label Login screen & browser title
+router.get(
+  '/branding/public',
+  asyncHandler(async (_req, res) => {
+    const data = await getHospitalBrandingDTO();
+    res.json({ status: true, data });
+  })
+);
 
 router.use(requireAuth);
 
@@ -45,6 +55,11 @@ router.put(
     realtimeHub.broadcast('pricing:changed', {
       pricing: updated,
       updatedBy: req.user?.name ?? 'Admin',
+    });
+    logAudit(req, {
+      action: 'PRICING_UPDATE',
+      entityType: 'settings',
+      summary: `Updated pricing: General ₹${updated.opdGeneralPaidAmount}, Emergency ₹${updated.opdEmergencyPaidAmount}, IPD ₹${updated.ipdPaidAmount}`,
     });
     res.json({
       status: true,
@@ -71,6 +86,11 @@ router.put(
     const parsed = smtpSettingsSchema.parse(req.body);
     const saved = await saveSmtpSettings(parsed);
     realtimeHub.broadcast('staff:changed', { action: 'smtp-updated' });
+    logAudit(req, {
+      action: 'EMAIL_SETTINGS_UPDATE',
+      entityType: 'settings',
+      summary: `Updated email delivery settings (provider: ${saved.provider})`,
+    });
     res.json({
       status: true,
       message: 'SMTP email settings saved successfully',
@@ -118,6 +138,11 @@ router.put(
       source: 'branding',
       updatedBy: req.user?.name ?? 'Admin',
     });
+    logAudit(req, {
+      action: 'BRANDING_UPDATE',
+      entityType: 'branding',
+      summary: `Updated hospital branding (${saved.brandTitle} / ${saved.committeeHindi})`,
+    });
     res.json({
       status: true,
       message: 'Hospital branding updated successfully',
@@ -129,10 +154,15 @@ router.put(
 router.post(
   '/branding/reset',
   requireAdmin,
-  asyncHandler(async (_req, res) => {
+  asyncHandler(async (req, res) => {
     const data = await resetHospitalBranding();
     realtimeHub.broadcast('pricing:changed', {
       source: 'branding-reset',
+    });
+    logAudit(req, {
+      action: 'BRANDING_RESET',
+      entityType: 'branding',
+      summary: 'Reset hospital branding (name, text & logos) to defaults',
     });
     res.json({
       status: true,

@@ -3,11 +3,13 @@ import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { HOSPITAL_INFO } from '@hospital/shared';
 import { InlineLoader } from '../components/Preloader';
 import { useAuth } from '../context/AuthContext';
+import { useBranding } from '../context/BrandingContext';
 import { useToast } from '../context/ToastContext';
 import { getDefaultRouteForUser } from '../utils/routes';
 
 export function LoginPage() {
   const { user, login } = useAuth();
+  const { branding } = useBranding();
   const toast = useToast();
   const navigate = useNavigate();
   const location = useLocation();
@@ -57,8 +59,8 @@ export function LoginPage() {
               <div className="mb-2">
                 <div className="text-white rounded-circle d-inline-flex align-items-center justify-content-center login-brand-circle">
                   <img
-                    src="/img/hospitalLogo.png"
-                    alt="Civil Hospital Logo"
+                    src={branding.leftLogo || '/img/hospitalLogo.png'}
+                    alt={branding.brandTitle}
                     style={{ width: 54, height: 54, objectFit: 'contain' }}
                     onError={(e) => {
                       e.currentTarget.style.display = 'none';
@@ -67,10 +69,10 @@ export function LoginPage() {
                 </div>
               </div>
               <h2 className="fw-bold text-dark mb-1" style={{ letterSpacing: '-0.02em' }}>
-                {HOSPITAL_INFO.brandTitle}
+                {branding.brandTitle}
               </h2>
               <p className="text-muted small mb-0 fw-medium">
-                {HOSPITAL_INFO.portalTitle} &bull; Seoni Malwa
+                {HOSPITAL_INFO.portalTitle} &bull; {branding.englishDistrict}
               </p>
             </div>
 

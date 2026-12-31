@@ -3,6 +3,7 @@ import { emergencyUpdateSchema } from '@hospital/shared';
 import { Emergency } from '../db/models.js';
 import { requireAuth } from '../middleware/auth.js';
 import { asyncHandler } from '../middleware/errorHandler.js';
+import { logAudit } from '../services/auditService.js';
 import { realtimeHub } from '../services/realtimeService.js';
 
 const router = Router();
@@ -38,6 +39,12 @@ router.post(
     realtimeHub.broadcast('emergency:changed', {
       emergency: row.emergency,
       updatedBy: req.user?.name ?? 'Staff',
+    });
+    logAudit(req, {
+      action: 'MODE_CHANGE',
+      entityType: 'emergency',
+      entityId: row.id,
+      summary: `Switched OPD working mode to ${row.emergency === 'yes' ? 'Emergency' : 'General'}`,
     });
 
     res.json({

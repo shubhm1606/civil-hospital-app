@@ -30,6 +30,7 @@ import { toOpdRecordDTO } from '../services/patientMapper.js';
 import { renderHtmlToPdfBuffer } from '../services/pdfService.js';
 import { getPricingPolicy } from '../services/pricingService.js';
 import { getHospitalBranding } from '../services/brandingService.js';
+import { logAudit } from '../services/auditService.js';
 import { renderIpdSlipHtml } from '../templates/ipdSlipTemplate.js';
 
 const router = Router();
@@ -347,6 +348,12 @@ router.post(
       srNo: dto.srNo,
       opdNumber: dto.opdNumber,
       createdBy: req.user?.name ?? 'Staff',
+    });
+    logAudit(req, {
+      action: 'IPD_CREATE',
+      entityType: 'ipd',
+      entityId: dto.ipdNo,
+      summary: `Created IPD #${dto.ipdNo} for OPD #${dto.opdNumber} (${dto.wardType}, ${dto.ipdAmountType} ₹${dto.ipdAmount})`,
     });
 
     res.status(201).json({

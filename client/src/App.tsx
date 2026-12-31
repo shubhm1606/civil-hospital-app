@@ -3,10 +3,12 @@ import type { AppPermission } from '@hospital/shared';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { AuthProvider } from './context/AuthContext';
+import { BrandingProvider } from './context/BrandingContext';
 import { EmergencyProvider } from './context/EmergencyContext';
 import { RealtimeProvider } from './context/RealtimeContext';
 import { ToastProvider } from './context/ToastContext';
 import { AppShell } from './layouts/AppShell';
+import { AuditLogsPage } from './pages/AuditLogsPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { DoctorsPage } from './pages/DoctorsPage';
 import { IpdListPage } from './pages/IpdListPage';
@@ -44,10 +46,11 @@ export function App() {
   return (
     <ErrorBoundary>
       <ToastProvider>
-        <EmergencyProvider>
-          <AuthProvider>
-            <RealtimeProvider>
-              <BrowserRouter>
+        <BrandingProvider>
+          <EmergencyProvider>
+            <AuthProvider>
+              <RealtimeProvider>
+                <BrowserRouter>
               <Routes>
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/" element={<Navigate to="/home" replace />} />
@@ -182,6 +185,15 @@ export function App() {
                 />
 
                 <Route
+                  path="/audit-logs"
+                  element={
+                    <ProtectedLayout adminOnly>
+                      <AuditLogsPage />
+                    </ProtectedLayout>
+                  }
+                />
+
+                <Route
                   path="*"
                   element={
                     <ProtectedLayout>
@@ -194,6 +206,7 @@ export function App() {
             </RealtimeProvider>
           </AuthProvider>
         </EmergencyProvider>
+        </BrandingProvider>
       </ToastProvider>
     </ErrorBoundary>
   );
