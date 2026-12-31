@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   DEFAULT_IPD_EXPORT_COLUMNS,
+  getFreeOptionLabel,
   IPD_EXPORT_COLUMN_KEYS,
   IPD_EXPORT_COLUMNS,
   type IpdExportColumnKey,
@@ -426,6 +427,12 @@ export function IpdListPage() {
                           >
                             {item.ipdAmountType || 'PAID'} (₹{item.ipdAmount})
                           </span>
+                          {item.ipdAmountType === 'FREE' && (item.freeOption || item.freeDocumentNo) && (
+                            <div className="small text-muted mt-1" style={{ fontSize: '0.72rem' }}>
+                              {getFreeOptionLabel(item.freeOption) || 'FREE'}
+                              {item.freeDocumentNo ? `: ${item.freeDocumentNo}` : ''}
+                            </div>
+                          )}
                         </td>
                         <td className="text-center text-nowrap">{item.ipdDate}</td>
                         <td className="text-center text-nowrap">

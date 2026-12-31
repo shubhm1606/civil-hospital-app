@@ -87,6 +87,8 @@ export const IPD_EXPORT_COLUMNS = [
   { key: 'wardNo', label: 'Ward No' },
   { key: 'ipdAmountType', label: 'Charges' },
   { key: 'ipdAmount', label: 'Amount' },
+  { key: 'freeOption', label: 'Free Category' },
+  { key: 'freeDocumentNo', label: 'Free Doc No.' },
   { key: 'ipdDate', label: 'IPD Date' },
   { key: 'ipdTime', label: 'IPD Time' },
 ] as const;

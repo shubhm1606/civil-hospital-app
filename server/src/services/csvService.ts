@@ -182,6 +182,8 @@ interface IpdExportJoinRow {
   address: string | null;
   desease: string | null;
   mlc_pmlc: string | null;
+  free_option: string | null;
+  free_document_no: string | null;
 }
 
 function getIpdColumnValue(row: IpdExportJoinRow, key: IpdExportColumnKey): string {
@@ -220,6 +222,10 @@ function getIpdColumnValue(row: IpdExportJoinRow, key: IpdExportColumnKey): stri
       return row.ipdamount_type ? String(row.ipdamount_type).toUpperCase() : '—';
     case 'ipdAmount':
       return row.ipdamount !== null && row.ipdamount !== undefined ? String(row.ipdamount) : '0';
+    case 'freeOption':
+      return getFreeOptionLabel(row.free_option) || '—';
+    case 'freeDocumentNo':
+      return row.free_document_no ?? '—';
     case 'ipdDate':
       return row.ipd_date ? String(row.ipd_date).slice(0, 10) : '—';
     case 'ipdTime':
@@ -266,7 +272,8 @@ export async function streamIpdCsvByDate(
         i.ipdno, i.sr_no, i.opdnumber, i.refered_dr, i.wordno, i.wordtype,
         i.ipdamount, i.ipdamount_type, i.ipd_date, i.ipd,
         p.pesientname, p.relation, p.relation_name, p.fatherhusband,
-        p.gender, p.age, p.ymd, p.mobileno, p.address, p.desease, p.mlc_pmlc
+        p.gender, p.age, p.ymd, p.mobileno, p.address, p.desease, p.mlc_pmlc,
+        p.free_option, p.free_document_no
       FROM ipd_details i
       LEFT JOIN pasient_details p ON p.opdId = i.opdnumber
       WHERE i.ipd_date = :date

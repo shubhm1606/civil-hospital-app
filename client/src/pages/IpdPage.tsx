@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   AGE_UNITS,
   GENDERS,
+  getFreeOptionLabel,
   ipdCreateSchema,
   MLC_OPTIONS,
   WARD_TYPES,
@@ -449,6 +450,35 @@ export function IpdPage() {
                     disabled
                   />
                 </div>
+
+                {patient?.charges === 'FREE' && (patient.freeOption || patient.freeDocumentNo) && (
+                  <>
+                    <div className="col-md-6 animate-slide-down">
+                      <label className="form-label fw-semibold">
+                        <i className="bi bi-patch-check me-1 text-info" />
+                        Free Category:
+                      </label>
+                      <input
+                        type="text"
+                        className="form-control fw-semibold bg-light"
+                        value={getFreeOptionLabel(patient.freeOption) || '—'}
+                        disabled
+                      />
+                    </div>
+                    <div className="col-md-6 animate-slide-down">
+                      <label className="form-label fw-semibold">
+                        <i className="bi bi-card-text me-1 text-primary" />
+                        {getFreeOptionLabel(patient.freeOption) || 'Free'} Document / Card No.:
+                      </label>
+                      <input
+                        type="text"
+                        className="form-control fw-bold bg-light"
+                        value={patient.freeDocumentNo || '—'}
+                        disabled
+                      />
+                    </div>
+                  </>
+                )}
               </div>
 
               <div className="d-flex justify-content-center flex-wrap gap-2 mt-4 pt-3 border-top">

@@ -1,5 +1,6 @@
 import {
   formatTimeTo12h,
+  getFreeOptionLabel,
   HOSPITAL_INFO,
   type IpdRecordDTO,
   type OpdRecordDTO,
@@ -14,6 +15,8 @@ export function renderIpdSlipHtml(
 ): string {
   const { logo1, logo2, rxImg } = getPdfAssets();
   const formattedTime = ipd.ipdTime ? formatTimeTo12h(ipd.ipdTime, false) : '';
+  const freeLabel = getFreeOptionLabel(patient.freeOption);
+  const isFree = (ipd.ipdAmountType || '').toUpperCase() === 'FREE';
 
   return `<!DOCTYPE html>
 <html lang="hi">
@@ -140,7 +143,13 @@ export function renderIpdSlipHtml(
           <div><span class="label">Contact No</span> : ${escapeHtml(patient.mobileNo || 'N/A')}</div>
           <div><span class="label">Registration Date</span> : ${escapeHtml(ipd.ipdDate || 'N/A')} ${escapeHtml(formattedTime)}</div>
           <div><span class="label">Ward</span> : ${escapeHtml(ipd.wardType || 'N/A')}${ipd.wardNo !== null ? ` (#${escapeHtml(ipd.wardNo)})` : ''}</div>
-          <div><span class="label">Fee / Free</span> : ₹${escapeHtml(ipd.ipdAmount)} (${escapeHtml(ipd.ipdAmountType || 'PAID')})</div>
+          <div><span class="label">Fee / Free</span> : ₹${escapeHtml(ipd.ipdAmount)} (${escapeHtml(ipd.ipdAmountType || 'PAID')})${
+            isFree && (freeLabel || patient.freeDocumentNo)
+              ? ` &nbsp;<span style="font-size:10px;border:1px solid #555;padding:0 4px;background:#f3f4f6;font-weight:bold;">${escapeHtml(freeLabel || 'FREE')}${
+                  patient.freeDocumentNo ? ` : ${escapeHtml(patient.freeDocumentNo)}` : ''
+                }</span>`
+              : ''
+          }</div>
         </td>
       </tr>
     </table>

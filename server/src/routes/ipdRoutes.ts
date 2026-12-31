@@ -122,6 +122,7 @@ router.get(
         'p.fatherhusband LIKE :searchLike',
         'p.relation_name LIKE :searchLike',
         'p.mobileno LIKE :searchLike',
+        'p.free_document_no LIKE :searchLike',
         'i.refered_dr LIKE :searchLike',
         'i.wordtype LIKE :searchLike',
       ];
@@ -166,6 +167,8 @@ router.get(
       relation_name: string | null;
       fatherhusband: string | null;
       mobileno: string | null;
+      free_option: string | null;
+      free_document_no: string | null;
     }
 
     const rows = await sequelize.query<JoinRow>(
@@ -173,7 +176,8 @@ router.get(
       SELECT
         i.sno, i.sr_no, i.ipdno, i.opdnumber, i.refered_dr, i.wordno, i.wordtype,
         i.ipdamount, i.ipdamount_type, i.ipd_date,
-        p.pesientname, p.relation, p.relation_name, p.fatherhusband, p.mobileno
+        p.pesientname, p.relation, p.relation_name, p.fatherhusband, p.mobileno,
+        p.free_option, p.free_document_no
       FROM ipd_details i
       LEFT JOIN pasient_details p ON p.opdId = i.opdnumber
       ${filterWhereSql}
@@ -198,6 +202,8 @@ router.get(
       wardNo: item.wordno !== null && item.wordno !== undefined ? Number(item.wordno) : null,
       ipdAmountType: (item.ipdamount_type ?? '').toUpperCase(),
       ipdAmount: Number(item.ipdamount ?? 0),
+      freeOption: item.free_option ?? null,
+      freeDocumentNo: item.free_document_no ?? null,
       ipdDate: item.ipd_date ? String(item.ipd_date).slice(0, 10) : '—',
     }));
 
@@ -273,6 +279,8 @@ router.get(
       address: patient.address ?? '',
       mlcPmlc: patient.mlc_pmlc ?? 'NONE',
       charges: chargesUpper,
+      freeOption: chargesUpper === 'FREE' ? patient.free_option ?? null : null,
+      freeDocumentNo: chargesUpper === 'FREE' ? patient.free_document_no ?? null : null,
       opdAmount: Number.isFinite(opdAmt) ? opdAmt : 0,
       suggestedIpdAmount,
       existingIpdNo: existingIpd ? Number(existingIpd.ipdno) : null,

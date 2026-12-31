@@ -121,6 +121,8 @@ export interface IpdLookupDTO {
   address: string;
   mlcPmlc: string;
   charges: string;
+  freeOption: string | null;
+  freeDocumentNo: string | null;
   opdAmount: number;
   suggestedIpdAmount: number;
   existingIpdNo: number | null;
@@ -156,6 +158,8 @@ export interface IpdListItemDTO {
   wardNo: number | null;
   ipdAmountType: string;
   ipdAmount: number;
+  freeOption: string | null;
+  freeDocumentNo: string | null;
   ipdDate: string;
 }
 
