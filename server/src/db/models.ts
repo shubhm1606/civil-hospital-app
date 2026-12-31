@@ -234,6 +234,44 @@ export class HospitalSetting extends Model<HospitalSettingAttributes> {
   declare updated_at: Date | null;
 }
 
+export interface HospitalBrandingAttributes {
+  id: number;
+  brand_title: string | null;
+  committee_hindi: string | null;
+  name_hindi: string | null;
+  address_hindi: string | null;
+  english_name: string | null;
+  english_district: string | null;
+  registration_suffix: string | null;
+  validity_note: string | null;
+  opd_timings: string | null;
+  ipd_footer_hindi: string | null;
+  emergency_call_no: string | null;
+  left_logo: string | null;
+  right_logo: string | null;
+  created_at?: Date | null;
+  updated_at?: Date | null;
+}
+
+export class HospitalBranding extends Model<HospitalBrandingAttributes> {
+  declare id: number;
+  declare brand_title: string | null;
+  declare committee_hindi: string | null;
+  declare name_hindi: string | null;
+  declare address_hindi: string | null;
+  declare english_name: string | null;
+  declare english_district: string | null;
+  declare registration_suffix: string | null;
+  declare validity_note: string | null;
+  declare opd_timings: string | null;
+  declare ipd_footer_hindi: string | null;
+  declare emergency_call_no: string | null;
+  declare left_logo: string | null;
+  declare right_logo: string | null;
+  declare created_at: Date | null;
+  declare updated_at: Date | null;
+}
+
 export function initModels(sequelize: Sequelize): void {
   User.init(
     {
@@ -368,6 +406,32 @@ export function initModels(sequelize: Sequelize): void {
     {
       sequelize,
       tableName: 'hospital_settings',
+      timestamps: true,
+      createdAt: 'created_at',
+      updatedAt: 'updated_at',
+    }
+  );
+
+  HospitalBranding.init(
+    {
+      id: { type: DataTypes.INTEGER, primaryKey: true },
+      brand_title: { type: DataTypes.STRING(120), allowNull: true },
+      committee_hindi: { type: DataTypes.STRING(200), allowNull: true },
+      name_hindi: { type: DataTypes.STRING(255), allowNull: true },
+      address_hindi: { type: DataTypes.STRING(255), allowNull: true },
+      english_name: { type: DataTypes.STRING(255), allowNull: true },
+      english_district: { type: DataTypes.STRING(255), allowNull: true },
+      registration_suffix: { type: DataTypes.STRING(40), allowNull: true },
+      validity_note: { type: DataTypes.STRING(255), allowNull: true },
+      opd_timings: { type: DataTypes.STRING(255), allowNull: true },
+      ipd_footer_hindi: { type: DataTypes.STRING(255), allowNull: true },
+      emergency_call_no: { type: DataTypes.STRING(60), allowNull: true },
+      left_logo: { type: DataTypes.TEXT('medium'), allowNull: true },
+      right_logo: { type: DataTypes.TEXT('medium'), allowNull: true },
+    },
+    {
+      sequelize,
+      tableName: 'hospital_branding',
       timestamps: true,
       createdAt: 'created_at',
       updatedAt: 'updated_at',

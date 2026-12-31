@@ -31,6 +31,24 @@ export interface SmtpSettingsDTO {
   source: 'database' | 'env' | 'none';
 }
 
+export interface HospitalBrandingDTO {
+  brandTitle: string;
+  committeeHindi: string;
+  nameHindi: string;
+  addressHindi: string;
+  englishName: string;
+  englishDistrict: string;
+  registrationSuffix: string;
+  validityNote: string;
+  opdTimings: string;
+  ipdFooterHindi: string;
+  emergencyCallNo: string;
+  leftLogo: string | null;
+  rightLogo: string | null;
+  hasCustomLeftLogo: boolean;
+  hasCustomRightLogo: boolean;
+}
+
 export interface EmergencyStatus {
   emergency: 'yes' | 'no';
   updatedAt?: string | null;

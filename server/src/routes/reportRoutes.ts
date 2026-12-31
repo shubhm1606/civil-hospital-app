@@ -5,6 +5,7 @@ import { asyncHandler } from '../middleware/errorHandler.js';
 import { streamReportExcel } from '../services/excelService.js';
 import { renderHtmlToPdfBuffer } from '../services/pdfService.js';
 import { getReportSummary } from '../services/reportService.js';
+import { getHospitalBranding } from '../services/brandingService.js';
 import { renderReportPdfHtml } from '../templates/reportPdfTemplate.js';
 
 const router = Router();
@@ -50,7 +51,8 @@ router.get(
       });
       return;
     }
-    const html = renderReportPdfHtml(report);
+    const branding = await getHospitalBranding();
+    const html = renderReportPdfHtml(report, branding);
     const pdfBuffer = await renderHtmlToPdfBuffer(html, { landscape: true });
 
     const disposition = req.query.download === '1' ? 'attachment' : 'inline';
@@ -71,7 +73,8 @@ router.get(
       endDate: req.query.endDate,
     });
     const report = await getReportSummary(parsed.startDate, parsed.endDate);
-    const html = renderReportPdfHtml(report);
+    const branding = await getHospitalBranding();
+    const html = renderReportPdfHtml(report, branding);
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.send(html);
   })

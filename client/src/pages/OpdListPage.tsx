@@ -10,10 +10,11 @@ import {
 } from '@hospital/shared';
 import { apiRequest, downloadBlob } from '../api/client';
 import { ModalPortal } from '../components/ModalPortal';
-import { InlineLoader, TableSkeleton } from '../components/Preloader';
+import { InlineLoader, Preloader, TableSkeleton } from '../components/Preloader';
 import { useAuth } from '../context/AuthContext';
 import { useRealtimeEvent } from '../context/RealtimeContext';
 import { useToast } from '../context/ToastContext';
+import { printHtmlInSameTab } from '../utils/printInSameTab';
 
 const STORAGE_KEY_EXPORT_COLS = 'hospital_opd_export_columns';
 
@@ -59,6 +60,7 @@ export function OpdListPage() {
   const [recordsTotal, setRecordsTotal] = useState(0);
   const [recordsFiltered, setRecordsFiltered] = useState(0);
   const [loading, setLoading] = useState(false);
+  const [printing, setPrinting] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [exportModalOpen, setExportModalOpen] = useState(false);
   const [exportDate, setExportDate] = useState('');
@@ -210,8 +212,23 @@ export function OpdListPage() {
     );
   };
 
+  const handlePrintSlip = async (opdId: number) => {
+    setPrinting(true);
+    try {
+      await printHtmlInSameTab({
+        apiPath: `/opd/${encodeURIComponent(opdId)}/print-html`,
+        onAfterPrint: () => undefined,
+      });
+    } catch (err) {
+      toast.error((err as Error).message || 'Failed to print OPD slip');
+    } finally {
+      setPrinting(false);
+    }
+  };
+
   return (
     <>
+      <Preloader visible={printing} label="Preparing slip for print..." />
       <div className="pagetitle">
         <h1>LIST</h1>
         <nav>
@@ -439,9 +456,8 @@ export function OpdListPage() {
                               type="button"
                               className="btn btn-outline-info btn-sm"
                               title="Print OPD Slip"
-                              onClick={() =>
-                                window.open(`/opd/${item.opdId}/print`, '_blank', 'noopener,noreferrer')
-                              }
+                              disabled={printing}
+                              onClick={() => void handlePrintSlip(item.opdId)}
                             >
                               <i className="bi bi-printer" />
                             </button>

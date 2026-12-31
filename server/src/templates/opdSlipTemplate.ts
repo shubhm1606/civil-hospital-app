@@ -6,9 +6,18 @@ import {
   type PricingPolicy,
 } from '@hospital/shared';
 import { escapeHtml, getDevanagariFontFaceCss, getPdfAssets } from './assets.js';
+import type { ResolvedHospitalBranding } from '../services/brandingService.js';
 
-export function renderOpdSlipHtml(record: OpdRecordDTO, pricing: PricingPolicy): string {
-  const { logo1, logo2, rxImg } = getPdfAssets();
+export function renderOpdSlipHtml(
+  record: OpdRecordDTO,
+  pricing: PricingPolicy,
+  branding?: ResolvedHospitalBranding
+): string {
+  const assets = getPdfAssets();
+  const logo1 = branding?.leftLogo ?? assets.logo1;
+  const logo2 = branding?.rightLogo ?? assets.logo2;
+  const rxImg = assets.rxImg;
+  const b = branding ?? HOSPITAL_INFO;
   const formattedTime = record.ptime ? formatTimeTo12h(record.ptime, false) : '';
   const freeLabel = getFreeOptionLabel(record.freeOption);
   const amountNum = Number(record.chargesAmount ?? 0);
@@ -312,11 +321,11 @@ export function renderOpdSlipHtml(record: OpdRecordDTO, pricing: PricingPolicy):
         </td>
         <td width="74%" class="text-center">
           <div class="charges-line">(जनरल चार्जेज :- ${escapeHtml(pricing.opdGeneralPaidAmount)} / इमरजेंसी चार्जेज :- ${escapeHtml(pricing.opdEmergencyPaidAmount)}) (IPD Amount :- ${escapeHtml(pricing.ipdPaidAmount)})</div>
-          <div class="header-title">${escapeHtml(HOSPITAL_INFO.committeeHindi)}</div>
-          <div class="header-sub">${escapeHtml(HOSPITAL_INFO.nameHindi)}</div>
-          <div class="header-sub">${escapeHtml(HOSPITAL_INFO.addressHindi)}</div>
-          <div class="header-sub">${escapeHtml(HOSPITAL_INFO.nameHindi)} सिवनी मालवा</div>
-          <div class="header-sub">जिला -नर्मदापुरम (म.प्र.)</div>
+          <div class="header-title">${escapeHtml(b.committeeHindi)}</div>
+          <div class="header-sub">${escapeHtml(b.nameHindi)}</div>
+          <div class="header-sub">${escapeHtml(b.addressHindi)}</div>
+          <div class="header-sub">${escapeHtml(b.nameHindi)}</div>
+          <div class="header-sub">${escapeHtml(b.addressHindi)}</div>
         </td>
         <td width="13%" class="text-right">
           ${logo2 ? `<img class="header-logo header-logo-right" src="${logo2}" alt="NQAS Logo">` : ''}
@@ -325,7 +334,7 @@ export function renderOpdSlipHtml(record: OpdRecordDTO, pricing: PricingPolicy):
     </table>
 
     <div class="reg-no">
-      Registration No : ${escapeHtml(record.opdId)}/${escapeHtml(HOSPITAL_INFO.registrationSuffix)}
+      Registration No : ${escapeHtml(record.opdId)}/${escapeHtml(b.registrationSuffix)}
     </div>
 
     <div class="slip-title">PATIENT REGISTRATION</div>
@@ -380,7 +389,7 @@ export function renderOpdSlipHtml(record: OpdRecordDTO, pricing: PricingPolicy):
 
     <!-- Timing Bar -->
     <div class="timing-bar">
-      ${escapeHtml(HOSPITAL_INFO.validityNote)} || ${escapeHtml(HOSPITAL_INFO.opdTimings)}
+      ${escapeHtml(b.validityNote)} || ${escapeHtml(b.opdTimings)}
     </div>
 
     <!-- Bottom Tear-Off Slip -->

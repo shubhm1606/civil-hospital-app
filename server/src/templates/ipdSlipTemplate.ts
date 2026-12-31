@@ -7,13 +7,19 @@ import {
   type PricingPolicy,
 } from '@hospital/shared';
 import { escapeHtml, getDevanagariFontFaceCss, getPdfAssets } from './assets.js';
+import type { ResolvedHospitalBranding } from '../services/brandingService.js';
 
 export function renderIpdSlipHtml(
   ipd: IpdRecordDTO,
   patient: OpdRecordDTO,
-  pricing: PricingPolicy
+  pricing: PricingPolicy,
+  branding?: ResolvedHospitalBranding
 ): string {
-  const { logo1, logo2, rxImg } = getPdfAssets();
+  const assets = getPdfAssets();
+  const logo1 = branding?.leftLogo ?? assets.logo1;
+  const logo2 = branding?.rightLogo ?? assets.logo2;
+  const rxImg = assets.rxImg;
+  const b = branding ?? HOSPITAL_INFO;
   const formattedTime = ipd.ipdTime ? formatTimeTo12h(ipd.ipdTime, false) : '';
   const freeLabel = getFreeOptionLabel(patient.freeOption);
   const isFree = (ipd.ipdAmountType || '').toUpperCase() === 'FREE';
@@ -113,9 +119,9 @@ export function renderIpdSlipHtml(
       </td>
       <td width="72%" class="header-center">
         <div class="charges-line">(जनरल चार्जेज :- ${escapeHtml(pricing.opdGeneralPaidAmount)} / इमरजेंसी चार्जेज :- ${escapeHtml(pricing.opdEmergencyPaidAmount)}) (IPD Amount :- ${escapeHtml(pricing.ipdPaidAmount)})</div>
-        <div class="header-title">${escapeHtml(HOSPITAL_INFO.committeeHindi)}</div>
-        <div class="header-sub">${escapeHtml(HOSPITAL_INFO.nameHindi)}</div>
-        <div class="header-sub">${escapeHtml(HOSPITAL_INFO.addressHindi)}</div>
+        <div class="header-title">${escapeHtml(b.committeeHindi)}</div>
+        <div class="header-sub">${escapeHtml(b.nameHindi)}</div>
+        <div class="header-sub">${escapeHtml(b.addressHindi)}</div>
       </td>
       <td width="14%" class="text-right">
         ${logo2 ? `<img src="${logo2}" alt="Emblem Logo">` : ''}
@@ -179,7 +185,7 @@ export function renderIpdSlipHtml(
 
   <div class="dash-line"></div>
 
-  <div class="footer-head">${escapeHtml(HOSPITAL_INFO.ipdFooterHindi)}</div>
+  <div class="footer-head">${escapeHtml(b.ipdFooterHindi)}</div>
   <div class="ward-title">वार्ड प्रवेश द्वार पास</div>
 
   <div class="footer-box">

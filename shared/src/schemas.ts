@@ -95,6 +95,36 @@ export const smtpTestSchema = z.object({
 
 export type SmtpTestInput = z.infer<typeof smtpTestSchema>;
 
+const logoDataUrlSchema = z
+  .string()
+  .max(1_400_000, 'Logo image must be smaller than 1 MB')
+  .refine(
+    (v) => v === '' || /^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/i.test(v),
+    'Logo must be a valid PNG, JPG, or WebP image'
+  )
+  .nullable()
+  .optional();
+
+export const hospitalBrandingSchema = z.object({
+  brandTitle: z.string().trim().min(1, 'Brand title is required').max(120),
+  committeeHindi: z.string().trim().min(1, 'Committee title (Hindi) is required').max(200),
+  nameHindi: z.string().trim().min(1, 'Hospital name (Hindi) is required').max(255),
+  addressHindi: z.string().trim().min(1, 'Hospital address (Hindi) is required').max(255),
+  englishName: z.string().trim().min(1, 'Hospital name (English) is required').max(255),
+  englishDistrict: z.string().trim().min(1, 'District/address (English) is required').max(255),
+  registrationSuffix: z.string().trim().min(1, 'Registration suffix is required').max(40),
+  validityNote: z.string().trim().min(1, 'Validity note is required').max(255),
+  opdTimings: z.string().trim().min(1, 'OPD timings are required').max(255),
+  ipdFooterHindi: z.string().trim().min(1, 'IPD footer text is required').max(255),
+  emergencyCallNo: z.string().trim().min(1, 'Emergency number is required').max(60),
+  leftLogo: logoDataUrlSchema,
+  rightLogo: logoDataUrlSchema,
+  resetLeftLogo: z.boolean().optional().default(false),
+  resetRightLogo: z.boolean().optional().default(false),
+});
+
+export type HospitalBrandingInput = z.infer<typeof hospitalBrandingSchema>;
+
 const baseOpdFields = {
   patientName: z.string().trim().min(1, "Patient's name is required").max(255),
   gender: z.enum(GENDERS, {

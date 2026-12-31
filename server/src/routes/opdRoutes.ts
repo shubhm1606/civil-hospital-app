@@ -29,6 +29,7 @@ import { resolveExportColumns, streamOpdCsvByDate } from '../services/csvService
 import { toOpdRecordDTO } from '../services/patientMapper.js';
 import { renderHtmlToPdfBuffer } from '../services/pdfService.js';
 import { getEmergencyMode, getPricingPolicy, resolveOpdCharge } from '../services/pricingService.js';
+import { getHospitalBranding } from '../services/brandingService.js';
 import { renderOpdSlipHtml } from '../templates/opdSlipTemplate.js';
 
 const router = Router();
@@ -374,8 +375,8 @@ router.get(
     if (!existing) {
       throw new HttpError(404, 'Patient record not found.');
     }
-    const pricing = await getPricingPolicy();
-    const html = renderOpdSlipHtml(toOpdRecordDTO(existing), pricing);
+    const [pricing, branding] = await Promise.all([getPricingPolicy(), getHospitalBranding()]);
+    const html = renderOpdSlipHtml(toOpdRecordDTO(existing), pricing, branding);
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.send(html);
   })
@@ -393,8 +394,8 @@ router.get(
     if (!existing) {
       throw new HttpError(404, 'Patient record not found.');
     }
-    const pricing = await getPricingPolicy();
-    const html = renderOpdSlipHtml(toOpdRecordDTO(existing), pricing);
+    const [pricing, branding] = await Promise.all([getPricingPolicy(), getHospitalBranding()]);
+    const html = renderOpdSlipHtml(toOpdRecordDTO(existing), pricing, branding);
     const pdfBuffer = await renderHtmlToPdfBuffer(html, { landscape: false });
 
     const disposition = req.query.download === '1' ? 'attachment' : 'inline';

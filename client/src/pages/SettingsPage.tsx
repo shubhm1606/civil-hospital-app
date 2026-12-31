@@ -1,9 +1,12 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
+  HOSPITAL_INFO,
+  hospitalBrandingSchema,
   pricingPolicySchema,
   smtpSettingsSchema,
   smtpTestSchema,
+  type HospitalBrandingDTO,
   type MailProvider,
   type SmtpSettingsDTO,
 } from '@hospital/shared';
@@ -12,7 +15,7 @@ import { Preloader } from '../components/Preloader';
 import { useEmergency } from '../context/EmergencyContext';
 import { useToast } from '../context/ToastContext';
 
-type SettingsTab = 'pricing' | 'smtp';
+type SettingsTab = 'pricing' | 'smtp' | 'branding';
 
 const GMAIL_APPS_SCRIPT_TEMPLATE = `function doPost(e) {
   try {
@@ -39,7 +42,9 @@ export function SettingsPage() {
   const toast = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const initialTab: SettingsTab = searchParams.get('tab') === 'smtp' ? 'smtp' : 'pricing';
+  const rawTab = searchParams.get('tab');
+  const initialTab: SettingsTab =
+    rawTab === 'smtp' ? 'smtp' : rawTab === 'branding' ? 'branding' : 'pricing';
   const [activeTab, setActiveTab] = useState<SettingsTab>(initialTab);
 
   // Pricing & OPD mode state
@@ -77,12 +82,72 @@ export function SettingsPage() {
   const [testEmail, setTestEmail] = useState('');
   const [sendingTest, setSendingTest] = useState(false);
 
+  // Hospital Branding state
+  const [brandingLoading, setBrandingLoading] = useState(false);
+  const [savingBranding, setSavingBranding] = useState(false);
+  const [brandingErrors, setBrandingErrors] = useState<Record<string, string>>({});
+  const [brandingForm, setBrandingForm] = useState({
+    brandTitle: String(HOSPITAL_INFO.brandTitle),
+    committeeHindi: String(HOSPITAL_INFO.committeeHindi),
+    nameHindi: String(HOSPITAL_INFO.nameHindi),
+    addressHindi: String(HOSPITAL_INFO.addressHindi),
+    englishName: String(HOSPITAL_INFO.englishName),
+    englishDistrict: String(HOSPITAL_INFO.englishDistrict),
+    registrationSuffix: String(HOSPITAL_INFO.registrationSuffix),
+    validityNote: String(HOSPITAL_INFO.validityNote),
+    opdTimings: String(HOSPITAL_INFO.opdTimings),
+    ipdFooterHindi: String(HOSPITAL_INFO.ipdFooterHindi),
+    emergencyCallNo: String(HOSPITAL_INFO.emergencyCallNo),
+  });
+  const [leftLogoPreview, setLeftLogoPreview] = useState<string>('');
+  const [rightLogoPreview, setRightLogoPreview] = useState<string>('');
+  const [leftLogoUpload, setLeftLogoUpload] = useState<string | null>(null);
+  const [rightLogoUpload, setRightLogoUpload] = useState<string | null>(null);
+  const [resetLeftLogo, setResetLeftLogo] = useState(false);
+  const [resetRightLogo, setResetRightLogo] = useState(false);
+  const [hasCustomLeftLogo, setHasCustomLeftLogo] = useState(false);
+  const [hasCustomRightLogo, setHasCustomRightLogo] = useState(false);
+
   useEffect(() => {
     const param = searchParams.get('tab');
-    if (param === 'smtp' || param === 'pricing') {
+    if (param === 'smtp' || param === 'pricing' || param === 'branding') {
       setActiveTab(param);
     }
   }, [searchParams]);
+
+  useEffect(() => {
+    let active = true;
+    setBrandingLoading(true);
+    apiRequest<{ status: true; data: HospitalBrandingDTO }>('/settings/branding')
+      .then((res) => {
+        if (!active) return;
+        const b = res.data;
+        setBrandingForm({
+          brandTitle: b.brandTitle,
+          committeeHindi: b.committeeHindi,
+          nameHindi: b.nameHindi,
+          addressHindi: b.addressHindi,
+          englishName: b.englishName,
+          englishDistrict: b.englishDistrict,
+          registrationSuffix: b.registrationSuffix,
+          validityNote: b.validityNote,
+          opdTimings: b.opdTimings,
+          ipdFooterHindi: b.ipdFooterHindi,
+          emergencyCallNo: b.emergencyCallNo,
+        });
+        setLeftLogoPreview(b.leftLogo ?? '');
+        setRightLogoPreview(b.rightLogo ?? '');
+        setHasCustomLeftLogo(b.hasCustomLeftLogo);
+        setHasCustomRightLogo(b.hasCustomRightLogo);
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (active) setBrandingLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     void refreshEmergency().then((data) => {
@@ -128,7 +193,130 @@ export function SettingsPage() {
 
   const switchTab = (tab: SettingsTab) => {
     setActiveTab(tab);
-    setSearchParams(tab === 'smtp' ? { tab: 'smtp' } : {});
+    setSearchParams(tab === 'pricing' ? {} : { tab });
+  };
+
+  const handleLogoFileChange = (side: 'left' | 'right', e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!['image/png', 'image/jpeg', 'image/jpg', 'image/webp'].includes(file.type)) {
+      toast.error('Please upload a PNG, JPG, or WebP image.');
+      e.target.value = '';
+      return;
+    }
+    if (file.size > 800 * 1024) {
+      toast.error('Logo image must be 800 KB or smaller.');
+      e.target.value = '';
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = typeof reader.result === 'string' ? reader.result : '';
+      if (!dataUrl) return;
+      if (side === 'left') {
+        setLeftLogoUpload(dataUrl);
+        setLeftLogoPreview(dataUrl);
+        setResetLeftLogo(false);
+      } else {
+        setRightLogoUpload(dataUrl);
+        setRightLogoPreview(dataUrl);
+        setResetRightLogo(false);
+      }
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
+  const handleSaveBranding = async (e: FormEvent) => {
+    e.preventDefault();
+    const payload = {
+      ...brandingForm,
+      leftLogo: leftLogoUpload,
+      rightLogo: rightLogoUpload,
+      resetLeftLogo,
+      resetRightLogo,
+    };
+    const parsed = hospitalBrandingSchema.safeParse(payload);
+    if (!parsed.success) {
+      const errs: Record<string, string> = {};
+      for (const issue of parsed.error.issues) {
+        const key = String(issue.path[0] ?? 'form');
+        if (!errs[key]) errs[key] = issue.message;
+      }
+      setBrandingErrors(errs);
+      toast.error('Please fix the highlighted branding fields.');
+      return;
+    }
+
+    setSavingBranding(true);
+    try {
+      const res = await apiRequest<{ status: true; message: string; data: HospitalBrandingDTO }>(
+        '/settings/branding',
+        {
+          method: 'PUT',
+          body: JSON.stringify(parsed.data),
+        }
+      );
+      const b = res.data;
+      setLeftLogoPreview(b.leftLogo ?? '');
+      setRightLogoPreview(b.rightLogo ?? '');
+      setLeftLogoUpload(null);
+      setRightLogoUpload(null);
+      setResetLeftLogo(false);
+      setResetRightLogo(false);
+      setHasCustomLeftLogo(b.hasCustomLeftLogo);
+      setHasCustomRightLogo(b.hasCustomRightLogo);
+      setBrandingErrors({});
+      toast.success(res.message);
+    } catch (err) {
+      if (err instanceof ApiClientError && err.errors) {
+        setBrandingErrors(err.errors);
+      }
+      toast.error((err as Error).message || 'Failed to save hospital branding');
+    } finally {
+      setSavingBranding(false);
+    }
+  };
+
+  const handleResetAllBranding = async () => {
+    if (!window.confirm('Reset hospital name, address, timings, and both logos back to defaults?')) {
+      return;
+    }
+    setSavingBranding(true);
+    try {
+      const res = await apiRequest<{ status: true; message: string; data: HospitalBrandingDTO }>(
+        '/settings/branding/reset',
+        { method: 'POST' }
+      );
+      const b = res.data;
+      setBrandingForm({
+        brandTitle: b.brandTitle,
+        committeeHindi: b.committeeHindi,
+        nameHindi: b.nameHindi,
+        addressHindi: b.addressHindi,
+        englishName: b.englishName,
+        englishDistrict: b.englishDistrict,
+        registrationSuffix: b.registrationSuffix,
+        validityNote: b.validityNote,
+        opdTimings: b.opdTimings,
+        ipdFooterHindi: b.ipdFooterHindi,
+        emergencyCallNo: b.emergencyCallNo,
+      });
+      setLeftLogoPreview(b.leftLogo ?? '');
+      setRightLogoPreview(b.rightLogo ?? '');
+      setLeftLogoUpload(null);
+      setRightLogoUpload(null);
+      setResetLeftLogo(false);
+      setResetRightLogo(false);
+      setHasCustomLeftLogo(false);
+      setHasCustomRightLogo(false);
+      setBrandingErrors({});
+      toast.success(res.message);
+    } catch (err) {
+      toast.error((err as Error).message || 'Failed to reset branding');
+    } finally {
+      setSavingBranding(false);
+    }
   };
 
   const handleModeSubmit = async (e: FormEvent) => {
@@ -269,17 +457,27 @@ export function SettingsPage() {
   return (
     <>
       <Preloader
-        visible={savingMode || savingPrice || savingSmtp || sendingTest || smtpLoading}
+        visible={
+          savingMode ||
+          savingPrice ||
+          savingSmtp ||
+          sendingTest ||
+          smtpLoading ||
+          savingBranding ||
+          brandingLoading
+        }
         label={
           sendingTest
             ? 'Sending test email...'
             : savingSmtp
-              ? 'Saving SMTP settings...'
-              : savingPrice
-                ? 'Saving pricing...'
-                : savingMode
-                  ? 'Updating OPD mode...'
-                  : 'Loading settings...'
+              ? 'Saving email settings...'
+              : savingBranding
+                ? 'Saving hospital branding...'
+                : savingPrice
+                  ? 'Saving pricing...'
+                  : savingMode
+                    ? 'Updating OPD mode...'
+                    : 'Loading settings...'
         }
       />
 
@@ -334,6 +532,18 @@ export function SettingsPage() {
               >
                 {smtpMeta.configured ? 'Ready' : 'Setup'}
               </span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'branding'}
+              className={`nav-link rounded-3 px-4 py-2 fw-semibold d-inline-flex align-items-center gap-2 ${
+                activeTab === 'branding' ? 'active' : 'text-dark'
+              }`}
+              onClick={() => switchTab('branding')}
+            >
+              <i className="bi bi-hospital" />
+              <span>Hospital Branding (Name &amp; Logo)</span>
             </button>
           </div>
         </div>
@@ -467,7 +677,7 @@ export function SettingsPage() {
             </div>
           </div>
         </section>
-      ) : (
+      ) : activeTab === 'smtp' ? (
         <section className="section dashboard page-enter">
           <div className="row g-4">
             <div className="col-lg-8">
@@ -867,7 +1077,348 @@ export function SettingsPage() {
             </div>
           </div>
         </section>
-      )}
+      ) : activeTab === 'branding' ? (
+        <section className="section dashboard page-enter">
+          <form onSubmit={(e) => void handleSaveBranding(e)} noValidate>
+            {/* Live Print Slip Header Preview */}
+            <div className="card shadow-sm border-0 mb-4 overflow-hidden">
+              <div className="card-header card-modern-header py-3 px-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <span className="fw-bold">
+                  <i className="bi bi-eye me-2" />
+                  Live Print Slip Header Preview
+                </span>
+                <span className="badge bg-white text-dark rounded-pill px-3">
+                  Applies to OPD Slip, IPD Slip &amp; Report PDF
+                </span>
+              </div>
+              <div className="card-body p-3 bg-light">
+                <div
+                  className="bg-white border border-dark mx-auto p-3"
+                  style={{ maxWidth: 780, fontFamily: "'NotoSansDevanagariLocal', 'Times New Roman', serif" }}
+                >
+                  <div className="d-flex align-items-center justify-content-between gap-3">
+                    <div style={{ width: 76, height: 76, flexShrink: 0 }} className="d-flex align-items-center justify-content-center">
+                      {leftLogoPreview ? (
+                        <img
+                          src={leftLogoPreview}
+                          alt="Left logo preview"
+                          style={{ maxWidth: 74, maxHeight: 74, objectFit: 'contain' }}
+                        />
+                      ) : (
+                        <span className="text-muted small">No Logo</span>
+                      )}
+                    </div>
+                    <div className="text-center flex-grow-1 lh-sm">
+                      <div className="fw-bold" style={{ color: '#b91c1c', fontSize: '0.82rem' }}>
+                        (जनरल चार्जेज :- {pricing.opdGeneralPaidAmount} / इमरजेंसी चार्जेज :- {pricing.opdEmergencyPaidAmount}) (IPD Amount :- {pricing.ipdPaidAmount})
+                      </div>
+                      <div className="fw-bold text-dark" style={{ fontSize: '1.05rem' }}>
+                        {brandingForm.committeeHindi}
+                      </div>
+                      <div className="fw-bold text-dark" style={{ fontSize: '0.9rem' }}>
+                        {brandingForm.nameHindi}
+                      </div>
+                      <div className="fw-bold text-dark" style={{ fontSize: '0.85rem' }}>
+                        {brandingForm.addressHindi}
+                      </div>
+                    </div>
+                    <div style={{ width: 76, height: 76, flexShrink: 0 }} className="d-flex align-items-center justify-content-center">
+                      {rightLogoPreview ? (
+                        <img
+                          src={rightLogoPreview}
+                          alt="Right logo preview"
+                          style={{ maxWidth: 74, maxHeight: 74, objectFit: 'contain' }}
+                        />
+                      ) : (
+                        <span className="text-muted small">No Logo</span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="row g-4">
+              {/* Logos Upload */}
+              <div className="col-lg-5">
+                <div className="card shadow-sm border-0 h-100 overflow-hidden">
+                  <div className="card-header card-modern-header py-3 px-4 fw-bold">
+                    <i className="bi bi-images me-2" />
+                    Print Slip Logos
+                  </div>
+                  <div className="card-body p-4 d-flex flex-column gap-4">
+                    {/* Left Logo */}
+                    <div className="border rounded-3 p-3 bg-light">
+                      <div className="d-flex justify-content-between align-items-center mb-2">
+                        <span className="fw-bold small">Left Logo (MP Govt / Primary)</span>
+                        <span className={`badge ${hasCustomLeftLogo || leftLogoUpload ? 'bg-primary' : 'bg-secondary'}`}>
+                          {resetLeftLogo ? 'Will Reset' : leftLogoUpload ? 'New' : hasCustomLeftLogo ? 'Custom' : 'Default'}
+                        </span>
+                      </div>
+                      <div className="d-flex align-items-center gap-3">
+                        <div className="bg-white border rounded-3 p-2 d-flex align-items-center justify-content-center" style={{ width: 78, height: 78, flexShrink: 0 }}>
+                          {leftLogoPreview && (
+                            <img src={leftLogoPreview} alt="Left logo" style={{ maxWidth: 64, maxHeight: 64, objectFit: 'contain' }} />
+                          )}
+                        </div>
+                        <div className="flex-grow-1">
+                          <input
+                            type="file"
+                            id="left_logo_input"
+                            accept="image/png,image/jpeg,image/webp"
+                            className="form-control form-control-sm mb-2"
+                            onChange={(e) => handleLogoFileChange('left', e)}
+                          />
+                          <button
+                            type="button"
+                            className="btn btn-outline-secondary btn-sm"
+                            onClick={() => {
+                              setLeftLogoUpload(null);
+                              setResetLeftLogo(true);
+                              toast.info('Left logo will reset to default after you click Save.');
+                            }}
+                          >
+                            <i className="bi bi-arrow-counterclockwise me-1" />
+                            Reset to Default
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Right Logo */}
+                    <div className="border rounded-3 p-3 bg-light">
+                      <div className="d-flex justify-content-between align-items-center mb-2">
+                        <span className="fw-bold small">Right Logo (NQAS / Secondary)</span>
+                        <span className={`badge ${hasCustomRightLogo || rightLogoUpload ? 'bg-primary' : 'bg-secondary'}`}>
+                          {resetRightLogo ? 'Will Reset' : rightLogoUpload ? 'New' : hasCustomRightLogo ? 'Custom' : 'Default'}
+                        </span>
+                      </div>
+                      <div className="d-flex align-items-center gap-3">
+                        <div className="bg-white border rounded-3 p-2 d-flex align-items-center justify-content-center" style={{ width: 78, height: 78, flexShrink: 0 }}>
+                          {rightLogoPreview && (
+                            <img src={rightLogoPreview} alt="Right logo" style={{ maxWidth: 64, maxHeight: 64, objectFit: 'contain' }} />
+                          )}
+                        </div>
+                        <div className="flex-grow-1">
+                          <input
+                            type="file"
+                            id="right_logo_input"
+                            accept="image/png,image/jpeg,image/webp"
+                            className="form-control form-control-sm mb-2"
+                            onChange={(e) => handleLogoFileChange('right', e)}
+                          />
+                          <button
+                            type="button"
+                            className="btn btn-outline-secondary btn-sm"
+                            onClick={() => {
+                              setRightLogoUpload(null);
+                              setResetRightLogo(true);
+                              toast.info('Right logo will reset to default after you click Save.');
+                            }}
+                          >
+                            <i className="bi bi-arrow-counterclockwise me-1" />
+                            Reset to Default
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="small text-muted">
+                      <i className="bi bi-info-circle me-1" />
+                      Supported: PNG, JPG, WebP (max <strong>800 KB</strong> each). Logos are stored safely inside your database so they survive server restarts.
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Text Fields */}
+              <div className="col-lg-7">
+                <div className="card shadow-sm border-0 h-100 overflow-hidden">
+                  <div className="card-header card-modern-header py-3 px-4 fw-bold">
+                    <i className="bi bi-fonts me-2" />
+                    Hospital Name, Address &amp; Slip Text
+                  </div>
+                  <div className="card-body p-4">
+                    <div className="row g-3">
+                      <div className="col-md-6">
+                        <label htmlFor="br_committee" className="form-label fw-semibold">
+                          Committee Title (Hindi) <span className="text-danger">*</span>
+                        </label>
+                        <input
+                          id="br_committee"
+                          type="text"
+                          className={`form-control ${brandingErrors.committeeHindi ? 'is-invalid' : ''}`}
+                          value={brandingForm.committeeHindi}
+                          onChange={(e) => setBrandingForm((p) => ({ ...p, committeeHindi: e.target.value }))}
+                          required
+                        />
+                        {brandingErrors.committeeHindi && (
+                          <div className="invalid-feedback">{brandingErrors.committeeHindi}</div>
+                        )}
+                      </div>
+
+                      <div className="col-md-6">
+                        <label htmlFor="br_brand_title" className="form-label fw-semibold">
+                          Short Brand Title (English) <span className="text-danger">*</span>
+                        </label>
+                        <input
+                          id="br_brand_title"
+                          type="text"
+                          className={`form-control ${brandingErrors.brandTitle ? 'is-invalid' : ''}`}
+                          value={brandingForm.brandTitle}
+                          onChange={(e) => setBrandingForm((p) => ({ ...p, brandTitle: e.target.value }))}
+                          required
+                        />
+                      </div>
+
+                      <div className="col-12">
+                        <label htmlFor="br_name_hi" className="form-label fw-semibold">
+                          Hospital Name (Hindi) <span className="text-danger">*</span>
+                        </label>
+                        <input
+                          id="br_name_hi"
+                          type="text"
+                          className={`form-control ${brandingErrors.nameHindi ? 'is-invalid' : ''}`}
+                          value={brandingForm.nameHindi}
+                          onChange={(e) => setBrandingForm((p) => ({ ...p, nameHindi: e.target.value }))}
+                          required
+                        />
+                      </div>
+
+                      <div className="col-12">
+                        <label htmlFor="br_addr_hi" className="form-label fw-semibold">
+                          Hospital Address / District (Hindi) <span className="text-danger">*</span>
+                        </label>
+                        <input
+                          id="br_addr_hi"
+                          type="text"
+                          className={`form-control ${brandingErrors.addressHindi ? 'is-invalid' : ''}`}
+                          value={brandingForm.addressHindi}
+                          onChange={(e) => setBrandingForm((p) => ({ ...p, addressHindi: e.target.value }))}
+                          required
+                        />
+                      </div>
+
+                      <div className="col-md-6">
+                        <label htmlFor="br_name_en" className="form-label fw-semibold">
+                          Hospital Name (English — Reports) <span className="text-danger">*</span>
+                        </label>
+                        <input
+                          id="br_name_en"
+                          type="text"
+                          className={`form-control ${brandingErrors.englishName ? 'is-invalid' : ''}`}
+                          value={brandingForm.englishName}
+                          onChange={(e) => setBrandingForm((p) => ({ ...p, englishName: e.target.value }))}
+                          required
+                        />
+                      </div>
+
+                      <div className="col-md-6">
+                        <label htmlFor="br_dist_en" className="form-label fw-semibold">
+                          District / Location (English) <span className="text-danger">*</span>
+                        </label>
+                        <input
+                          id="br_dist_en"
+                          type="text"
+                          className={`form-control ${brandingErrors.englishDistrict ? 'is-invalid' : ''}`}
+                          value={brandingForm.englishDistrict}
+                          onChange={(e) => setBrandingForm((p) => ({ ...p, englishDistrict: e.target.value }))}
+                          required
+                        />
+                      </div>
+
+                      <div className="col-md-6">
+                        <label htmlFor="br_suffix" className="form-label fw-semibold">
+                          Registration Suffix <span className="text-danger">*</span>
+                        </label>
+                        <input
+                          id="br_suffix"
+                          type="text"
+                          className={`form-control ${brandingErrors.registrationSuffix ? 'is-invalid' : ''}`}
+                          value={brandingForm.registrationSuffix}
+                          onChange={(e) => setBrandingForm((p) => ({ ...p, registrationSuffix: e.target.value }))}
+                          required
+                        />
+                      </div>
+
+                      <div className="col-md-6">
+                        <label htmlFor="br_emg" className="form-label fw-semibold">
+                          Emergency Call No. <span className="text-danger">*</span>
+                        </label>
+                        <input
+                          id="br_emg"
+                          type="text"
+                          className={`form-control ${brandingErrors.emergencyCallNo ? 'is-invalid' : ''}`}
+                          value={brandingForm.emergencyCallNo}
+                          onChange={(e) => setBrandingForm((p) => ({ ...p, emergencyCallNo: e.target.value }))}
+                          required
+                        />
+                      </div>
+
+                      <div className="col-12">
+                        <label htmlFor="br_validity" className="form-label fw-semibold">
+                          OPD Slip Validity Note <span className="text-danger">*</span>
+                        </label>
+                        <input
+                          id="br_validity"
+                          type="text"
+                          className={`form-control ${brandingErrors.validityNote ? 'is-invalid' : ''}`}
+                          value={brandingForm.validityNote}
+                          onChange={(e) => setBrandingForm((p) => ({ ...p, validityNote: e.target.value }))}
+                          required
+                        />
+                      </div>
+
+                      <div className="col-12">
+                        <label htmlFor="br_timings" className="form-label fw-semibold">
+                          OPD Timings Text <span className="text-danger">*</span>
+                        </label>
+                        <input
+                          id="br_timings"
+                          type="text"
+                          className={`form-control ${brandingErrors.opdTimings ? 'is-invalid' : ''}`}
+                          value={brandingForm.opdTimings}
+                          onChange={(e) => setBrandingForm((p) => ({ ...p, opdTimings: e.target.value }))}
+                          required
+                        />
+                      </div>
+
+                      <div className="col-12">
+                        <label htmlFor="br_ipd_footer" className="form-label fw-semibold">
+                          IPD Slip Footer Line (Hindi) <span className="text-danger">*</span>
+                        </label>
+                        <input
+                          id="br_ipd_footer"
+                          type="text"
+                          className={`form-control ${brandingErrors.ipdFooterHindi ? 'is-invalid' : ''}`}
+                          value={brandingForm.ipdFooterHindi}
+                          onChange={(e) => setBrandingForm((p) => ({ ...p, ipdFooterHindi: e.target.value }))}
+                          required
+                        />
+                      </div>
+                    </div>
+                  </div>
+                  <div className="card-footer bg-white d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <button
+                      type="button"
+                      className="btn btn-outline-danger"
+                      disabled={savingBranding}
+                      onClick={() => void handleResetAllBranding()}
+                    >
+                      <i className="bi bi-arrow-counterclockwise me-1" />
+                      Reset All to Defaults
+                    </button>
+                    <button type="submit" className="btn btn-primary px-4" disabled={savingBranding}>
+                      <i className="bi bi-check2-circle me-1" />
+                      {savingBranding ? 'Saving...' : 'Save Hospital Branding'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </form>
+        </section>
+      ) : null}
     </>
   );
 }

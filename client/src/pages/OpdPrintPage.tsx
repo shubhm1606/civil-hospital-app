@@ -43,6 +43,11 @@ export function OpdPrintPage() {
   const handleBrowserPrint = () => {
     const win = iframeRef.current?.contentWindow;
     if (win) {
+      win.onafterprint = () => {
+        window.setTimeout(() => {
+          window.close();
+        }, 200);
+      };
       win.focus();
       win.print();
     }

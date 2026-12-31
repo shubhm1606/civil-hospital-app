@@ -1,8 +1,14 @@
 import { HOSPITAL_INFO, type ReportSummaryResponse } from '@hospital/shared';
 import { escapeHtml, getDevanagariFontFaceCss, getPdfAssets } from './assets.js';
+import type { ResolvedHospitalBranding } from '../services/brandingService.js';
 
-export function renderReportPdfHtml(report: ReportSummaryResponse): string {
-  const { logo1 } = getPdfAssets();
+export function renderReportPdfHtml(
+  report: ReportSummaryResponse,
+  branding?: ResolvedHospitalBranding
+): string {
+  const assets = getPdfAssets();
+  const logo1 = branding?.leftLogo ?? assets.logo1;
+  const b = branding ?? HOSPITAL_INFO;
   const t = report.totals;
   const totalOpdCount = t.opdFreeCount + t.opdPaidCount + t.emOpdFreeCount + t.emOpdPaidCount;
   const totalOpdAmount = t.opdTotalAmount + t.emOpdTotalAmount;
@@ -70,10 +76,10 @@ export function renderReportPdfHtml(report: ReportSummaryResponse): string {
 <body>
   <div class="pdf-header">
     ${logo1 ? `<div class="logo"><img src="${logo1}" alt="Logo"></div>` : ''}
-    <p class="title">Patient Welfare Committee (${escapeHtml(HOSPITAL_INFO.committeeHindi)})</p>
-    <p>${escapeHtml(HOSPITAL_INFO.englishName)}</p>
-    <p>${escapeHtml(HOSPITAL_INFO.englishDistrict)}</p>
-    <p>Emergency Call No : ${escapeHtml(HOSPITAL_INFO.emergencyCallNo)} | Report Period : ${escapeHtml(report.startDate)} to ${escapeHtml(report.endDate)}</p>
+    <p class="title">Patient Welfare Committee (${escapeHtml(b.committeeHindi)})</p>
+    <p>${escapeHtml(b.englishName)}</p>
+    <p>${escapeHtml(b.englishDistrict)}</p>
+    <p>Emergency Call No : ${escapeHtml(b.emergencyCallNo)} | Report Period : ${escapeHtml(report.startDate)} to ${escapeHtml(report.endDate)}</p>
   </div>
   <table>
     <thead>

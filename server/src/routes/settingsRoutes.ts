@@ -1,11 +1,17 @@
 import { Router } from 'express';
 import {
+  hospitalBrandingSchema,
   pricingPolicySchema,
   smtpSettingsSchema,
   smtpTestSchema,
 } from '@hospital/shared';
 import { requireAdmin, requireAuth } from '../middleware/auth.js';
 import { asyncHandler } from '../middleware/errorHandler.js';
+import {
+  getHospitalBrandingDTO,
+  resetHospitalBranding,
+  saveHospitalBranding,
+} from '../services/brandingService.js';
 import { sendTestEmail } from '../services/mailService.js';
 import {
   getEmergencyMode,
@@ -89,6 +95,49 @@ router.post(
     res.json({
       status: true,
       message: `Test email sent successfully to ${parsed.toEmail}!`,
+    });
+  })
+);
+
+// Hospital Branding (print slip name, address, timings, and logos)
+router.get(
+  '/branding',
+  asyncHandler(async (_req, res) => {
+    const data = await getHospitalBrandingDTO();
+    res.json({ status: true, data });
+  })
+);
+
+router.put(
+  '/branding',
+  requireAdmin,
+  asyncHandler(async (req, res) => {
+    const parsed = hospitalBrandingSchema.parse(req.body);
+    const saved = await saveHospitalBranding(parsed);
+    realtimeHub.broadcast('pricing:changed', {
+      source: 'branding',
+      updatedBy: req.user?.name ?? 'Admin',
+    });
+    res.json({
+      status: true,
+      message: 'Hospital branding updated successfully',
+      data: saved,
+    });
+  })
+);
+
+router.post(
+  '/branding/reset',
+  requireAdmin,
+  asyncHandler(async (_req, res) => {
+    const data = await resetHospitalBranding();
+    realtimeHub.broadcast('pricing:changed', {
+      source: 'branding-reset',
+    });
+    res.json({
+      status: true,
+      message: 'Hospital branding reset to defaults',
+      data,
     });
   })
 );

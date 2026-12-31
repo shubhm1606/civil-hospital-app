@@ -16,6 +16,7 @@ import { ApiClientError, apiRequest, getApiUrl } from '../api/client';
 import { Preloader } from '../components/Preloader';
 import { useEmergency } from '../context/EmergencyContext';
 import { useToast } from '../context/ToastContext';
+import { printHtmlInSameTab } from '../utils/printInSameTab';
 
 interface SearchFormState {
   srNo: string;
@@ -74,6 +75,7 @@ export function OpdSearchPage() {
   const [recordLoaded, setRecordLoaded] = useState(false);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [printing, setPrinting] = useState(false);
   const [chargeChanged, setChargeChanged] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const lastFetchedIdRef = useRef<string>('');
@@ -251,9 +253,27 @@ export function OpdSearchPage() {
     }
   };
 
+  const handlePrintSlip = async () => {
+    if (!recordLoaded || !form.opdId) return;
+    setPrinting(true);
+    try {
+      await printHtmlInSameTab({
+        apiPath: `/opd/${encodeURIComponent(form.opdId)}/print-html`,
+        onAfterPrint: () => undefined,
+      });
+    } catch (err) {
+      toast.error((err as Error).message || 'Failed to print OPD slip');
+    } finally {
+      setPrinting(false);
+    }
+  };
+
   return (
     <>
-      <Preloader visible={loading || saving} label={saving ? 'Updating...' : 'Searching...'} />
+      <Preloader
+        visible={loading || saving || printing}
+        label={printing ? 'Preparing slip for print...' : saving ? 'Updating...' : 'Searching...'}
+      />
 
       <div className="pagetitle">
         <h1>OPD SEARCH</h1>
@@ -665,13 +685,11 @@ export function OpdSearchPage() {
                   type="button"
                   id="pdfButton"
                   className="btn btn-info text-white px-4"
-                  disabled={!recordLoaded}
-                  onClick={() =>
-                    window.open(`/opd/${form.opdId}/print`, '_blank', 'noopener,noreferrer')
-                  }
+                  disabled={!recordLoaded || printing}
+                  onClick={() => void handlePrintSlip()}
                 >
                   <i className="bi bi-printer me-1" />
-                  Print PDF
+                  {printing ? 'Printing...' : 'Print PDF'}
                 </button>
                 {recordLoaded && (
                   <button

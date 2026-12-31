@@ -7,6 +7,7 @@ import {
   DocumentCounter,
   Doctor,
   Emergency,
+  HospitalBranding,
   HospitalSetting,
   initModels,
   IpdDetail,
@@ -79,6 +80,7 @@ export async function runMigrations(sequelize: Sequelize = getSequelize()): Prom
   await Emergency.sync({ alter: false });
   await DocumentCounter.sync({ alter: false });
   await HospitalSetting.sync({ alter: false });
+  await HospitalBranding.sync({ alter: false });
 
   // Backward-compatible additions on existing Laravel tables
   await ensureColumn(sequelize, 'users', 'permissions', {

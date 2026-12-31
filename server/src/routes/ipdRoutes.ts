@@ -29,6 +29,7 @@ import { realtimeHub } from '../services/realtimeService.js';
 import { toOpdRecordDTO } from '../services/patientMapper.js';
 import { renderHtmlToPdfBuffer } from '../services/pdfService.js';
 import { getPricingPolicy } from '../services/pricingService.js';
+import { getHospitalBranding } from '../services/brandingService.js';
 import { renderIpdSlipHtml } from '../templates/ipdSlipTemplate.js';
 
 const router = Router();
@@ -374,8 +375,8 @@ router.get(
     if (!patient) {
       throw new HttpError(404, 'Patient data not found for this IPD.');
     }
-    const pricing = await getPricingPolicy();
-    const html = renderIpdSlipHtml(toIpdDTO(ipd), toOpdRecordDTO(patient), pricing);
+    const [pricing, branding] = await Promise.all([getPricingPolicy(), getHospitalBranding()]);
+    const html = renderIpdSlipHtml(toIpdDTO(ipd), toOpdRecordDTO(patient), pricing, branding);
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.send(html);
   })
@@ -396,8 +397,8 @@ router.get(
     if (!patient) {
       throw new HttpError(404, 'Patient data not found for this IPD.');
     }
-    const pricing = await getPricingPolicy();
-    const html = renderIpdSlipHtml(toIpdDTO(ipd), toOpdRecordDTO(patient), pricing);
+    const [pricing, branding] = await Promise.all([getPricingPolicy(), getHospitalBranding()]);
+    const html = renderIpdSlipHtml(toIpdDTO(ipd), toOpdRecordDTO(patient), pricing, branding);
     const pdfBuffer = await renderHtmlToPdfBuffer(html, { landscape: false });
 
     const disposition = req.query.download === '1' ? 'attachment' : 'inline';

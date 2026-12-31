@@ -40,6 +40,19 @@ export function IpdPrintPage() {
     };
   }, [ipdId]);
 
+  const handleBrowserPrint = () => {
+    const win = iframeRef.current?.contentWindow;
+    if (win) {
+      win.onafterprint = () => {
+        window.setTimeout(() => {
+          window.close();
+        }, 200);
+      };
+      win.focus();
+      win.print();
+    }
+  };
+
   return (
     <>
       <Preloader visible={loading} label="Loading IPD slip..." />
@@ -64,7 +77,7 @@ export function IpdPrintPage() {
             <button
               type="button"
               className="btn btn-primary"
-              onClick={() => iframeRef.current?.contentWindow?.print()}
+              onClick={handleBrowserPrint}
             >
               <i className="bi bi-printer me-1" />
               Print Slip
