@@ -12,6 +12,7 @@ import {
 import { apiRequest, downloadBlob } from '../api/client';
 import { ModalPortal } from '../components/ModalPortal';
 import { InlineLoader, Preloader, TableSkeleton } from '../components/Preloader';
+import { useAuth } from '../context/AuthContext';
 import { useRealtimeEvent } from '../context/RealtimeContext';
 import { useToast } from '../context/ToastContext';
 import { printHtmlInSameTab } from '../utils/printInSameTab';
@@ -37,7 +38,9 @@ function loadSavedIpdExportColumns(): IpdExportColumnKey[] {
 }
 
 export function IpdListPage() {
+  const { hasPermission } = useAuth();
   const toast = useToast();
+  const canPrint = hasPermission('ipd_list_print');
 
   const [dateInput, setDateInput] = useState('');
   const [appliedDate, setAppliedDate] = useState('');
@@ -338,15 +341,17 @@ export function IpdListPage() {
                   <i className="bi bi-clipboard me-1" />
                   Copy
                 </button>
-                <button
-                  type="button"
-                  className="btn btn-outline-secondary btn-sm"
-                  onClick={() => window.print()}
-                  disabled={rows.length === 0}
-                >
-                  <i className="bi bi-printer me-1" />
-                  Print
-                </button>
+                {canPrint && (
+                  <button
+                    type="button"
+                    className="btn btn-outline-secondary btn-sm"
+                    onClick={() => window.print()}
+                    disabled={rows.length === 0}
+                  >
+                    <i className="bi bi-printer me-1" />
+                    Print
+                  </button>
+                )}
               </div>
 
               <div className="d-flex align-items-center gap-2">
@@ -392,15 +397,15 @@ export function IpdListPage() {
                     <th className="text-center" role="button" onClick={() => handleSort('ipd_date')}>
                       Date {renderSortIcon('ipd_date')}
                     </th>
-                    <th className="text-center">Action</th>
+                    {canPrint && <th className="text-center">Action</th>}
                   </tr>
                 </thead>
                 <tbody>
                   {loading ? (
-                    <TableSkeleton rows={8} cols={10} />
+                    <TableSkeleton rows={8} cols={canPrint ? 10 : 9} />
                   ) : rows.length === 0 ? (
                     <tr>
-                      <td colSpan={10} className="text-center py-4 text-muted">
+                      <td colSpan={canPrint ? 10 : 9} className="text-center py-4 text-muted">
                         No IPD records found
                       </td>
                     </tr>
@@ -435,17 +440,20 @@ export function IpdListPage() {
                           )}
                         </td>
                         <td className="text-center text-nowrap">{item.ipdDate}</td>
-                        <td className="text-center text-nowrap">
-                          <button
-                            type="button"
-                            className="btn btn-outline-info btn-sm"
-                            title="Print IPD Slip"
-                            onClick={() => void handlePrintSlip(item.ipdNo)}
-                          >
-                            <i className="bi bi-printer me-1" />
-                            Print
-                          </button>
-                        </td>
+                        {canPrint && (
+                          <td className="text-center text-nowrap">
+                            <button
+                              type="button"
+                              className="btn btn-outline-info btn-sm"
+                              title="Print IPD Slip"
+                              disabled={printing}
+                              onClick={() => void handlePrintSlip(item.ipdNo)}
+                            >
+                              <i className="bi bi-printer me-1" />
+                              Print
+                            </button>
+                          </td>
+                        )}
                       </tr>
                     ))
                   )}

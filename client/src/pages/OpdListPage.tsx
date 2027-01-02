@@ -46,6 +46,9 @@ export function OpdListPage() {
   const navigate = useNavigate();
   const { hasPermission } = useAuth();
   const toast = useToast();
+  const canReentry = hasPermission('opd_reentry');
+  const canPrint = hasPermission('opd_list_print');
+  const showActions = canReentry || canPrint;
 
   const [dateInput, setDateInput] = useState('');
   const [appliedDate, setAppliedDate] = useState('');
@@ -338,15 +341,17 @@ export function OpdListPage() {
                   <i className="bi bi-clipboard me-1" />
                   Copy
                 </button>
-                <button
-                  type="button"
-                  className="btn btn-outline-secondary btn-sm"
-                  onClick={() => window.print()}
-                  disabled={rows.length === 0}
-                >
-                  <i className="bi bi-printer me-1" />
-                  Print
-                </button>
+                {canPrint && (
+                  <button
+                    type="button"
+                    className="btn btn-outline-secondary btn-sm"
+                    onClick={() => window.print()}
+                    disabled={rows.length === 0}
+                  >
+                    <i className="bi bi-printer me-1" />
+                    Print
+                  </button>
+                )}
               </div>
 
               <div className="d-flex align-items-center gap-2">
@@ -396,15 +401,15 @@ export function OpdListPage() {
                     <th className="text-center" role="button" onClick={() => handleSort('created_by_name')}>
                       Staff {renderSortIcon('created_by_name')}
                     </th>
-                    <th className="text-center">Action</th>
+                    {showActions && <th className="text-center">Action</th>}
                   </tr>
                 </thead>
                 <tbody>
                   {loading ? (
-                    <TableSkeleton rows={8} cols={10} />
+                    <TableSkeleton rows={8} cols={showActions ? 10 : 9} />
                   ) : rows.length === 0 ? (
                     <tr>
-                      <td colSpan={10} className="text-center py-4 text-muted">
+                      <td colSpan={showActions ? 10 : 9} className="text-center py-4 text-muted">
                         No records found
                       </td>
                     </tr>
@@ -441,28 +446,32 @@ export function OpdListPage() {
                             <span className="text-muted">—</span>
                           )}
                         </td>
-                        <td className="text-center text-nowrap">
-                          <div className="d-inline-flex gap-1">
-                            {hasPermission('opd_reentry') && (
-                              <button
-                                type="button"
-                                className="btn btn-primary btn-sm"
-                                onClick={() => navigate(`/opd/reentry/${item.opdId}`)}
-                              >
-                                Re-Entry
-                              </button>
-                            )}
-                            <button
-                              type="button"
-                              className="btn btn-outline-info btn-sm"
-                              title="Print OPD Slip"
-                              disabled={printing}
-                              onClick={() => void handlePrintSlip(item.opdId)}
-                            >
-                              <i className="bi bi-printer" />
-                            </button>
-                          </div>
-                        </td>
+                        {showActions && (
+                          <td className="text-center text-nowrap">
+                            <div className="d-inline-flex gap-1">
+                              {canReentry && (
+                                <button
+                                  type="button"
+                                  className="btn btn-primary btn-sm"
+                                  onClick={() => navigate(`/opd/reentry/${item.opdId}`)}
+                                >
+                                  Re-Entry
+                                </button>
+                              )}
+                              {canPrint && (
+                                <button
+                                  type="button"
+                                  className="btn btn-outline-info btn-sm"
+                                  title="Print OPD Slip"
+                                  disabled={printing}
+                                  onClick={() => void handlePrintSlip(item.opdId)}
+                                >
+                                  <i className="bi bi-printer" />
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        )}
                       </tr>
                     ))
                   )}

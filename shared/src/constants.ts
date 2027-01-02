@@ -10,7 +10,10 @@ export const APP_PERMISSIONS = [
   { key: 'report', label: 'Report', description: 'View summary reports & export Excel/PDF' },
   { key: 'opd_search', label: 'OPD Search', description: 'Search & update existing OPD records' },
   { key: 'opd_list', label: 'OPD List', description: 'Browse OPD list, filter & export CSV' },
+  { key: 'opd_list_print', label: 'OPD List Print', description: 'Print OPD slips & table from OPD list' },
   { key: 'opd_reentry', label: 'OPD Re-Entry', description: 'Edit existing records via Re-Entry' },
+  { key: 'ipd_list', label: 'IPD List', description: 'Browse IPD list, filter & export CSV' },
+  { key: 'ipd_list_print', label: 'IPD List Print', description: 'Print IPD slips & table from IPD list' },
 ] as const;
 
 export type AppPermission = (typeof APP_PERMISSIONS)[number]['key'];

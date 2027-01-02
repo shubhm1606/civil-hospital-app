@@ -23,7 +23,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { connected, onlineCount, onlineStaff } = useRealtime();
   const isEmergency = emergency === 'yes';
   const showSettingsMenu =
-    isAdmin || hasPermission('opd_search') || hasPermission('opd_list') || hasPermission('ipd');
+    isAdmin || hasPermission('opd_search') || hasPermission('opd_list') || hasPermission('ipd_list');
   const onlineTooltip =
     onlineStaff.length > 0
       ? onlineStaff
@@ -244,7 +244,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                       </NavLink>
                     </li>
                   )}
-                  {hasPermission('ipd') && (
+                  {hasPermission('ipd_list') && (
                     <li>
                       <NavLink to="/ipd/list">
                         <i className="bi bi-card-list" />

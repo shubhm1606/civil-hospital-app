@@ -5,6 +5,7 @@ const TAB_ROUTES: Array<{ perm: AuthUser['permissions'][number]; path: string }>
   { perm: 'opd_new', path: '/opd/new' },
   { perm: 'ipd', path: '/ipd' },
   { perm: 'opd_list', path: '/opd/list' },
+  { perm: 'ipd_list', path: '/ipd/list' },
   { perm: 'opd_search', path: '/opd/search' },
   { perm: 'report', path: '/report' },
 ];

@@ -115,7 +115,7 @@ export function App() {
                 <Route
                   path="/opd/:opdId/print"
                   element={
-                    <ProtectedLayout anyOf={['opd_new', 'opd_list', 'opd_search', 'opd_reentry']}>
+                    <ProtectedLayout anyOf={['opd_new', 'opd_search', 'opd_reentry', 'opd_list_print']}>
                       <OpdPrintPage />
                     </ProtectedLayout>
                   }
@@ -132,7 +132,7 @@ export function App() {
                 <Route
                   path="/ipd/list"
                   element={
-                    <ProtectedLayout permission="ipd">
+                    <ProtectedLayout permission="ipd_list">
                       <IpdListPage />
                     </ProtectedLayout>
                   }
@@ -140,7 +140,7 @@ export function App() {
                 <Route
                   path="/ipd/:ipdId/print"
                   element={
-                    <ProtectedLayout permission="ipd">
+                    <ProtectedLayout anyOf={['ipd', 'ipd_list_print']}>
                       <IpdPrintPage />
                     </ProtectedLayout>
                   }

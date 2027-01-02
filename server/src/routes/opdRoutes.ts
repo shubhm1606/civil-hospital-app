@@ -379,6 +379,7 @@ router.put(
 // Get HTML source template for browser print/preview
 router.get(
   '/:opdId/print-html',
+  requirePermission('opd_new', 'opd_search', 'opd_reentry', 'opd_list_print'),
   asyncHandler(async (req, res) => {
     const opdId = Number(req.params.opdId);
     if (!Number.isInteger(opdId) || opdId <= 0) {
@@ -398,6 +399,7 @@ router.get(
 // Render exact PDF slip via Puppeteer / Chromium with Devanagari font
 router.get(
   '/:opdId/pdf',
+  requirePermission('opd_new', 'opd_search', 'opd_reentry', 'opd_list_print'),
   asyncHandler(async (req, res) => {
     const opdId = Number(req.params.opdId);
     if (!Number.isInteger(opdId) || opdId <= 0) {

@@ -4,6 +4,7 @@ import { Router } from 'express';
 import { Op } from 'sequelize';
 import {
   ALL_PERMISSION_KEYS,
+  APP_PERMISSIONS,
   DEFAULT_STAFF_PERMISSIONS,
   parsePermissionsJson,
   staffCreateSchema,
@@ -11,6 +12,14 @@ import {
   type AppPermission,
   type StaffDTO,
 } from '@hospital/shared';
+
+const PERMISSION_LABELS: Record<AppPermission, string> = Object.fromEntries(
+  APP_PERMISSIONS.map((p) => [p.key, p.label])
+) as Record<AppPermission, string>;
+
+function formatPermissionList(perms: AppPermission[]): string {
+  return perms.map((p) => PERMISSION_LABELS[p] ?? p).join(', ');
+}
 import { User } from '../db/models.js';
 import { requireAdmin, requireAuth } from '../middleware/auth.js';
 import { asyncHandler, HttpError } from '../middleware/errorHandler.js';
@@ -147,11 +156,17 @@ router.post(
 
     const dto = toStaffDTO(created);
     realtimeHub.broadcast('staff:changed', { action: 'created', id: dto.id });
+    const permSummary =
+      dto.role === 'admin'
+        ? 'all (Admin)'
+        : `${dto.permissions.length}/${ALL_PERMISSION_KEYS.length}: ${
+            dto.permissions.length ? formatPermissionList(dto.permissions) : 'None'
+          }`;
     logAudit(req, {
       action: 'STAFF_CREATE',
       entityType: 'staff',
       entityId: dto.id,
-      summary: `Created staff account ${dto.name} (${dto.email}, role: ${dto.role})`,
+      summary: `Created staff account ${dto.name} (${dto.email}, role: ${dto.role}, permissions: ${permSummary})`,
     });
 
     res.status(201).json({
@@ -193,6 +208,11 @@ router.put(
     if (duplicateEmail) {
       throw new HttpError(409, 'Another staff account already uses this email address.');
     }
+
+    const prevName = staff.name;
+    const prevEmail = staff.email;
+    const prevRole: 'admin' | 'user' = staff.role === 'admin' ? 'admin' : 'user';
+    const prevPermissions = parsePermissionsJson(staff.permissions, prevRole);
 
     const updates: {
       name: string;
@@ -238,13 +258,46 @@ router.put(
     }
 
     const dto = toStaffDTO(staff);
+    const addedPerms = dto.permissions.filter((p) => !prevPermissions.includes(p));
+    const removedPerms = prevPermissions.filter((p) => !dto.permissions.includes(p));
+
+    const profileChanges: string[] = [];
+    if (prevName !== dto.name) profileChanges.push(`name: ${prevName} → ${dto.name}`);
+    if (prevEmail !== dto.email) profileChanges.push(`email: ${prevEmail} → ${dto.email}`);
+    if (prevRole !== dto.role) profileChanges.push(`role: ${prevRole} → ${dto.role}`);
+    if (newPlainPassword) profileChanges.push('password reset');
+
     realtimeHub.broadcast('staff:changed', { action: 'updated', id: dto.id });
-    logAudit(req, {
-      action: 'STAFF_UPDATE',
-      entityType: 'staff',
-      entityId: dto.id,
-      summary: `Updated staff account ${dto.name} (${dto.email}, role: ${dto.role})`,
-    });
+
+    if (profileChanges.length > 0) {
+      logAudit(req, {
+        action: 'STAFF_UPDATE',
+        entityType: 'staff',
+        entityId: dto.id,
+        summary: `Updated staff ${dto.name} (${dto.email}) — ${profileChanges.join(', ')}`,
+      });
+    }
+
+    if (addedPerms.length > 0 || removedPerms.length > 0) {
+      const parts: string[] = [];
+      if (addedPerms.length > 0) parts.push(`Added: [${formatPermissionList(addedPerms)}]`);
+      if (removedPerms.length > 0) parts.push(`Removed: [${formatPermissionList(removedPerms)}]`);
+      logAudit(req, {
+        action: 'STAFF_PERMISSIONS_UPDATE',
+        entityType: 'staff',
+        entityId: dto.id,
+        summary: `Permissions changed for ${dto.name} (${dto.email}) — ${parts.join('; ')}`,
+      });
+    }
+
+    if (profileChanges.length === 0 && addedPerms.length === 0 && removedPerms.length === 0) {
+      logAudit(req, {
+        action: 'STAFF_UPDATE',
+        entityType: 'staff',
+        entityId: dto.id,
+        summary: `Saved staff account ${dto.name} (${dto.email}, role: ${dto.role}, no field changes)`,
+      });
+    }
 
     res.json({
       status: true,

@@ -35,7 +35,7 @@ import { renderIpdSlipHtml } from '../templates/ipdSlipTemplate.js';
 
 const router = Router();
 
-router.use(requireAuth, requirePermission('ipd'));
+router.use(requireAuth);
 
 function toIpdDTO(row: IpdDetail): IpdRecordDTO {
   const t = row.ipd ? String(row.ipd) : null;
@@ -58,6 +58,7 @@ function toIpdDTO(row: IpdDetail): IpdRecordDTO {
 // Preview next IPD counter without reserving
 router.get(
   '/preview',
+  requirePermission('ipd'),
   asyncHandler(async (_req, res) => {
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
     const [serialnumber, ipdnumber, pricing] = await Promise.all([
@@ -81,6 +82,7 @@ router.get(
 // Server-side paginated/searchable/sortable IPD list joined with patient details
 router.get(
   '/list',
+  requirePermission('ipd_list'),
   asyncHandler(async (req, res) => {
     const query = ipdListQuerySchema.parse({
       draw: req.query.draw,
@@ -222,6 +224,7 @@ router.get(
 // Streamed date-wise IPD CSV export with selectable columns
 router.get(
   '/export',
+  requirePermission('ipd_list'),
   asyncHandler(async (req, res) => {
     const date = typeof req.query.date === 'string' ? req.query.date.trim() : '';
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
@@ -244,6 +247,7 @@ router.get(
 // Lookup existing OPD patient for IPD admission
 router.get(
   '/lookup/:opdId',
+  requirePermission('ipd'),
   asyncHandler(async (req, res) => {
     const opdId = Number(req.params.opdId);
     if (!Number.isInteger(opdId) || opdId <= 0) {
@@ -295,6 +299,7 @@ router.get(
 // Create IPD admission atomically with duplicate OPD protection
 router.post(
   '/',
+  requirePermission('ipd'),
   asyncHandler(async (req, res) => {
     const parsed = ipdCreateSchema.parse(req.body);
     const patient = await PatientDetail.findOne({ where: { opdId: parsed.opdId } });
@@ -369,6 +374,7 @@ router.post(
 
 router.get(
   '/:ipdId/print-html',
+  requirePermission('ipd', 'ipd_list_print'),
   asyncHandler(async (req, res) => {
     const ipdId = Number(req.params.ipdId);
     if (!Number.isInteger(ipdId) || ipdId <= 0) {
@@ -391,6 +397,7 @@ router.get(
 
 router.get(
   '/:ipdId/pdf',
+  requirePermission('ipd', 'ipd_list_print'),
   asyncHandler(async (req, res) => {
     const ipdId = Number(req.params.ipdId);
     if (!Number.isInteger(ipdId) || ipdId <= 0) {

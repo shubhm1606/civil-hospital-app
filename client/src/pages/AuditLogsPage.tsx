@@ -17,6 +17,7 @@ const ACTION_OPTIONS = [
   { value: 'DOCTOR_DELETE', label: 'Doctor Deleted' },
   { value: 'STAFF_CREATE', label: 'Staff Added' },
   { value: 'STAFF_UPDATE', label: 'Staff Updated' },
+  { value: 'STAFF_PERMISSIONS_UPDATE', label: 'Permissions Changed' },
   { value: 'STAFF_DELETE', label: 'Staff Deleted' },
   { value: 'PRICING_UPDATE', label: 'Pricing Updated' },
   { value: 'EMAIL_SETTINGS_UPDATE', label: 'Email Settings' },
@@ -27,6 +28,7 @@ const ACTION_OPTIONS = [
 
 function getActionBadgeClass(action: string): string {
   if (action.includes('DELETE') || action.includes('RESET')) return 'bg-danger-subtle text-danger';
+  if (action === 'STAFF_PERMISSIONS_UPDATE') return 'bg-warning-subtle text-warning-emphasis border border-warning-subtle';
   if (action.includes('CREATE')) return 'bg-success-subtle text-success';
   if (action.includes('UPDATE') || action.includes('MODE')) return 'bg-primary-subtle text-primary';
   if (action === 'BACKUP_DOWNLOAD') return 'bg-info-subtle text-info';
